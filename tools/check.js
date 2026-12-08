@@ -30,13 +30,13 @@ let fails = 0, checks = 0; const seenFail = new Set();
 function ok(cond, msg) { checks++; if (!cond) { fails++; if (!seenFail.has(msg) && seenFail.size < 60) { seenFail.add(msg); console.log('FAIL  ' + msg); } } }
 
 /* ---------------- independent tables ---------------- */
-const Z = { Ti: 22, V: 23, Cr: 24, Mn: 25, Fe: 26, Co: 27, Ni: 28, Cu: 29, Zn: 30, Pd: 46, Ag: 47, Pt: 78, Au: 79 };
+const Z = { Ti: 22, V: 23, Cr: 24, Mn: 25, Fe: 26, Co: 27, Ni: 28, Cu: 29, Zn: 30, Pd: 46, Ag: 47, Pt: 78, Au: 79, Sn: 50, Pb: 82 };
 const dOf = (m, ox) => (Z[m] < 37 ? Z[m] - 18 : Z[m] < 55 ? Z[m] - 36 : Z[m] - 68) - ox;   /* valence electrons beyond the noble-gas (+4f) core, all counted as d in the ion */
 const L2 = {   /* charge, donor atoms, root name, everyday name */
   NH3: [0, 1, 'ammine'], H2O: [0, 1, 'aqua'], Cl: [-1, 1, 'chloro'], F: [-1, 1, 'fluoro'], Br: [-1, 1, 'bromo'], I: [-1, 1, 'iodo'], CN: [-1, 1, 'cyano'],
   CO: [0, 1, 'carbonyl'], OH: [-1, 1, 'hydroxo'], NO2: [-1, 1, 'nitro'], en: [0, 2, 'ethylenediamine'], ox: [-2, 2, 'oxalato'], EDTA: [-4, 6, 'ethylenediaminetetraacetato'] };
 const MN = { Ti: ['titanium', 'titanate'], V: ['vanadium', 'vanadate'], Cr: ['chromium', 'chromate'], Mn: ['manganese', 'manganate'], Fe: ['iron', 'ferrate'], Co: ['cobalt', 'cobaltate'],
-  Ni: ['nickel', 'nickelate'], Cu: ['copper', 'cuprate'], Zn: ['zinc', 'zincate'], Pd: ['palladium', 'palladate'], Ag: ['silver', 'argentate'], Pt: ['platinum', 'platinate'], Au: ['gold', 'aurate'] };
+  Ni: ['nickel', 'nickelate'], Cu: ['copper', 'cuprate'], Zn: ['zinc', 'zincate'], Pd: ['palladium', 'palladate'], Ag: ['silver', 'argentate'], Pt: ['platinum', 'platinate'], Au: ['gold', 'aurate'], Sn: ['tin', 'stannate'], Pb: ['lead', 'plumbate'] };
 const C2 = { K: [1, 'potassium'], Na: [1, 'sodium'], Cl: [-1, 'chloride'], Br: [-1, 'bromide'], NO3: [-1, 'nitrate'], SO4: [-2, 'sulfate'] };
 const R = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 const simple = ['', '', 'di', 'tri', 'tetra', 'penta', 'hexa'], multi = ['', '', 'bis', 'tris'];
@@ -154,6 +154,9 @@ function verify(q, mode) {
     for (const o of q.options) if (o !== q.answer) ok(q.whyNot && q.whyNot[o] && q.whyNot[o].length > 8, `${T}: no why-not for "${o}"`);
   }
   const a = q.answer, P = stripTags(q.prompt);
+  /* v1.3: tin and lead (main group) are for naming, CN, charge and counting only: never in d-electron or crystal-field questions */
+  if (mode === 'split' || T === 'd-electron count' || T === 'Ion electron configuration') { const txt = P + ' ' + stripTags(q.html || '') + ' ' + (q.options || []).join(' ');
+    ok(!/(\[|\b)(Sn|Pb)\b|\[(Sn|Pb)/.test(txt), `${T}: main-group metal in a d/crystal-field question: ${txt.slice(0, 80)}`); }
   switch (T) {
     case 'Naming complexes': {
       if (q.html) { const it = byF.get(stripTags(q.html)); ok(it, 'naming: unknown formula ' + stripTags(q.html)); if (it) ok(a === it.name, `naming: ${stripTags(q.html)} → ${a}`); }

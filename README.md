@@ -2,13 +2,15 @@
 
 Study game for CHEM 1B, matched to OpenStax *Chemistry 2e* Chapter 19 (19.1 transition metals, 19.2 coordination chemistry, 19.3 spectroscopic and magnetic properties). Live at https://itsdrdan.github.io/coordination/ (after it is published).
 
-Current version: 1.2
+Current version: 1.3
+
+- 1.3 (2026-12-08): tin and lead complexes for naming practice: [SnCl₆]²⁻ hexachlorostannate(IV), [Sn(OH)₆]²⁻ hexahydroxostannate(IV), [PbCl₆]²⁻ hexachloroplumbate(IV), [Pb(OH)₆]²⁻ hexahydroxoplumbate(IV), and their K⁺/Na⁺ salts (wrong choices include "tinate"/"leadate"). They show up in Name It and in coordination number, oxidation state, charge and ions-in-solution questions; as main-group metals they stay out of the d-electron and crystal-field questions.
 
 - 1.2 (2026-12-08, review fixes): typed Δ/λ answers that round to a multiple of 10 (200, 130) count as right typed plainly ("200") or with sig figs shown ("200.", 2.00×10²), as in Dose Right 1.5; a 📝 tip then shows how to write all 3 sig figs. The "took from 3d first" distractor is d − (4s electrons), so Cr and Cu (4s¹) get the right wrong answer. Oxidation-state reason fits complexes with only neutral ligands. [Co(EDTA)]⁻ low spin is explained by Co³⁺, not by calling EDTA strong field. High-spin d⁵ is explained as pale (spin-forbidden), and wavelength questions skip it. "Complex" for neutral species; a better cisplatin hint.
 
 - `index.html`: the whole game (standalone). Built from `Study Games/game-template.html`; loads the shared `chemparse.v2.js`, `tour.v2.js`, `games/track.js`, `present.js`, `icons.js`, `embed.js` (Canvas height + `ddView`) and `party.v1.js`.
 - Modes:
-  - 🏷️ Name It: formula → name and name → formula for 54 complex ions and 22 salts. Wrong choices are real mistakes (charge of the complex used as the Roman numeral, -ate on a cation or missing on an anion, ironate for ferrate, ligands out of ABC order, "ammonia"/"water" for ammine/aqua, triethylenediamine for tris(ethylenediamine), "trichloride" on a counter ion), each with its own reason.
+  - 🏷️ Name It: formula → name and name → formula for 58 complex ions and 26 salts. Wrong choices are real mistakes (charge of the complex used as the Roman numeral, -ate on a cation or missing on an anion, ironate for ferrate, ligands out of ABC order, "ammonia"/"water" for ammine/aqua, triethylenediamine for tris(ethylenediamine), "trichloride" on a counter ion), each with its own reason.
   - 🔢 Count It: coordination number (en/ox/EDTA count by donor atoms), oxidation state of the metal (with counter ions), d-electron count, ion electron configurations (4s leaves first), charge of a complex ion, Werner's AgCl test, ions in solution.
   - 🦀 Ligand Lab: denticity, chelating ligands, chelate effect, EDTA, heme and CO poisoning, cisplatin, cis/trans and fac/mer isomers drawn as 3-D octahedra or square-planar complexes, counting geometric isomers, optical isomers.
   - 🌈 Split It: tap electrons into octahedral, tetrahedral and square-planar d-orbital diagrams (empty → ↑ → ↑↓; graded for electron count, high/low spin and Hund's rule), unpaired electrons, para/diamagnetism, high vs. low spin, spectrochemical series, which complex has the larger Δ / absorbs the shorter wavelength, color wheel and spectrum bar (color absorbed vs. seen), Δ from λ and λ from Δ (typed, 3 sig figs), why d¹⁰ ions are colorless.

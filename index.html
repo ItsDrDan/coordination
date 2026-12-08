@@ -182,7 +182,9 @@ const MET={Ti:{g:4,n:'titanium',a:'titanate',row:4,s:2},V:{g:5,n:'vanadium',a:'v
  Mn:{g:7,n:'manganese',a:'manganate',row:4,s:2},Fe:{g:8,n:'iron',a:'ferrate',bad:'ironate',lat:'ferrum',row:4,s:2},Co:{g:9,n:'cobalt',a:'cobaltate',row:4,s:2},
  Ni:{g:10,n:'nickel',a:'nickelate',row:4,s:2},Cu:{g:11,n:'copper',a:'cuprate',bad:'copperate',lat:'cuprum',row:4,s:1},Zn:{g:12,n:'zinc',a:'zincate',row:4,s:2},
  Pd:{g:10,n:'palladium',a:'palladate',row:5},Ag:{g:11,n:'silver',a:'argentate',bad:'silverate',lat:'argentum',row:5},
- Pt:{g:10,n:'platinum',a:'platinate',row:6},Au:{g:11,n:'gold',a:'aurate',bad:'goldate',lat:'aurum',row:6}};
+ Pt:{g:10,n:'platinum',a:'platinate',row:6},Au:{g:11,n:'gold',a:'aurate',bad:'goldate',lat:'aurum',row:6},
+ /* v1.3: main-group metals (main:1) for naming practice (stannate, plumbate). Sn⁴⁺ and Pb⁴⁺ are d¹⁰ but not transition metals, so they stay out of the d-electron and crystal-field questions */
+ Sn:{g:14,n:'tin',a:'stannate',bad:'tinate',lat:'stannum',row:5,main:1},Pb:{g:14,n:'lead',a:'plumbate',bad:'leadate',lat:'plumbum',row:6,main:1}};
 /* ligands: f formula, p = needs parentheses, n = name in a complex, raw = the everyday name (a common mistake), q charge, dent = donor atoms,
    fc = field class used for spin (OpenStax spectrochemical series: I⁻ < Br⁻ < Cl⁻ < F⁻ < H₂O < C₂O₄²⁻ < NH₃ < en < NO₂⁻ < CN⁻) */
 const LIG={
@@ -259,6 +261,10 @@ cx('c51','Cu',1,'Cl 2','lin','dichlorocuprate(I)',{unp:0});
 cx('c52','Pt',2,'NH3 4','sq','tetraammineplatinum(II)',{unp:0});
 cx('c53','Co',3,'NH3 3,Cl 3','oct','triamminetrichlorocobalt(III)',{spin:'low',unp:0,geo:2,chiral:0});
 cx('c54','Zn',2,'NH3 2,Cl 2','tet','diamminedichlorozinc(II)',{unp:0,geo:1,chiral:0});
+cx('c55','Sn',4,'Cl 6','oct','hexachlorostannate(IV)',{unp:0});
+cx('c56','Sn',4,'OH 6','oct','hexahydroxostannate(IV)',{unp:0});
+cx('c57','Pb',4,'Cl 6','oct','hexachloroplumbate(IV)',{unp:0});
+cx('c58','Pb',4,'OH 6','oct','hexahydroxoplumbate(IV)',{unp:0});
 const SALTS=[['K',3,'c4','potassium hexacyanoferrate(III)'],['K',4,'c3','potassium hexacyanoferrate(II)'],['Cl',3,'c1','hexaamminecobalt(III) chloride'],
  ['SO4',1,'c8','tetraamminecopper(II) sulfate'],['Cl',2,'c25','pentaamminechlorocobalt(III) chloride'],['Na',2,'c26','sodium hexachloroplatinate(IV)'],
  ['K',2,'c17','potassium tetrachloroplatinate(II)'],['Na',3,'c50','sodium hexanitrocobaltate(III)'],['K',1,'c30','potassium dicyanoargentate(I)'],
@@ -266,7 +272,8 @@ const SALTS=[['K',3,'c4','potassium hexacyanoferrate(III)'],['K',4,'c3','potassi
  ['NO3',1,'c24','tetraamminedichlorocobalt(III) nitrate'],['Cl',2,'c52','tetraammineplatinum(II) chloride'],['K',2,'c11','potassium tetracyanonickelate(II)'],
  ['NO3',1,'c16','diamminesilver(I) nitrate'],['Br',3,'c20','hexaamminechromium(III) bromide'],['Na',1,'c46','sodium tetrachloroaurate(III)'],
  ['K',3,'c29','potassium trioxalatoferrate(III)'],['Na',2,'c33','sodium tetrahydroxozincate(II)'],['Cl',3,'c23','tris(ethylenediamine)cobalt(III) chloride'],
- ['NO3',2,'c7','hexaaquacopper(II) nitrate']];
+ ['NO3',2,'c7','hexaaquacopper(II) nitrate'],['K',2,'c55','potassium hexachlorostannate(IV)'],['Na',2,'c56','sodium hexahydroxostannate(IV)'],
+ ['K',2,'c57','potassium hexachloroplumbate(IV)'],['K',2,'c58','potassium hexahydroxoplumbate(IV)']];
 
 /* ---------- derived values ---------- */
 const charge=c=>c.ox+c.L.reduce((s,[k,n])=>s+LIG[k].q*n,0);
@@ -290,7 +297,7 @@ function itemF(it,o){o=o||{};const c=it.c;if(!it.ctr)return cform(c,o.cnt)+chg(o
  const T=CTR[it.ctr.k],n=o.ctrN!=null?o.ctrN:it.ctr.n,cf=cform(c,o.cnt),tf=n>1&&T.p?'('+T.f+')'+sub(n):T.f+sub(n);return T.q>0?tf+cf:cf+tf}
 function itemName(it,o){o=o||{};const core=coreName(it.c,o);if(!it.ctr)return core+(charge(it.c)?' ion':'');
  const T=CTR[it.ctr.k],tn=(o.ctrPre&&it.ctr.n>1?PRE[it.ctr.n]:'')+T.n;return T.q>0?tn+' '+core:core+' '+tn}
-const isFirstRow=c=>MET[c.m].row===4;
+const isFirstRow=c=>MET[c.m].row===4,isTM=c=>!MET[c.m].main;
 /* spin rule used in feedback (and checked against every hand-entered spin): 4d/5d metals → low spin; any strong-field ligand → low;
    NH₃ with a 3+ metal → low; otherwise high. Only matters for octahedral d4–d7. */
 function spinRule(c){if(MET[c.m].row>4)return 'low';if(c.L.some(([k])=>LIG[k].fc==='strong'))return 'low';if(c.L.some(([k])=>LIG[k].fc==='middle')&&c.ox>=3)return 'low';return 'high'}
@@ -366,7 +373,7 @@ const GEN={
    return mc({topic:'Oxidation state of the metal',sec:'19.2',video:'roman',prompt:`What is the oxidation state of ${c.m} in <b>${F(it)}</b>?`,hint:`${it.ctr?'First use the counter ions to find the charge of the complex ion. ':''}Then: metal + (sum of ligand charges) = charge of the complex. NH₃, H₂O, CO and en are neutral; Cl⁻, CN⁻, OH⁻ are −1; ox is −2; EDTA is −4.`,why:oxWork(it)},sgn(c.ox),
     [[sgn(q),q!==c.ox?`${sgn(q)} is the charge of the whole complex. Subtract the ligand charges to get the metal's charge.`:''],[sgn(-q),c.L.every(([k])=>LIG[k].q===0)?`Watch the sign: ${c.L.map(([k])=>LIG[k].show.split(' ')[0]).join(' and ')} ${c.L.length>1?'are':'is'} neutral, so the metal's charge is the complex's charge (${sgn(q)}).`:'Watch the signs: the anion ligands carry the negative charge; the metal ion is positive (or zero).'],
      ...[1,-1,2,-2,3].map(x=>[c.ox+x>=0&&c.ox+x<=8?sgn(c.ox+x):null,`Check: ${oxWork(it).replace(/<[^>]+>/g,'')}`])])}
-  if(kind==='d'){const it=pick(ITEMS),c=it.c,d=dcount(c),M=MET[c.m];
+  if(kind==='d'){const it=pick(ITEMS.filter(x=>isTM(x.c))),c=it.c,d=dcount(c),M=MET[c.m];
    return mc({topic:'d-electron count',sec:'19.1',video:'config',prompt:`How many d electrons does the metal ion have in <b>${F(it)}</b>?`,hint:`Find ${c.m}'s oxidation state, then d electrons = group number − oxidation state. (${c.m} is in group ${M.g}.)`,
     why:`${oxWork(it)} ${c.m} is in group ${M.g}, so ${c.m}${c.ox?chg(c.ox):'(0)'} has ${M.g} − ${c.ox} = <b>d${supn(d)}</b>${isFirstRow(c)&&c.ox?` ([Ar] 3d${supn(d)}: the 4s electrons leave first)`:''}.`},'d'+supn(d),
     [['d'+supn(M.g),c.ox?`d${supn(M.g)} is the neutral atom's count. Subtract the oxidation state (${sgn(c.ox)}).`:''],isFirstRow(c)&&c.ox>=M.s&&M.s>0&&d-M.s>=0?['d'+supn(d-M.s),`That takes ${M.s===1?'an electron':M.s+' electrons'} from 3d instead of 4s. Neutral ${c.m} is [Ar] ${M.s===1?'4s¹':'4s²'} 3d${supn(M.g-M.s)}; transition metals lose their 4s electron${M.s>1?'s':''} first, then 3d.`]:[null],
@@ -437,7 +444,7 @@ const GEN={
    ['What do the two enantiomers (optical isomers) of [Co(en)₃]³⁺ differ in?','The direction they rotate plane-polarized light.',[['Their formulas.','Isomers always have the same formula.'],['Their coordination numbers.','Both are octahedral, CN = 6.'],['Which atoms are bonded to Co.','Same bonds; only the 3-D handedness differs.']],'Enantiomers are mirror images: same atoms, same bonds.','Enantiomers have identical formulas and bonds; they <b>rotate plane-polarized light in opposite directions</b> (and interact differently with other chiral molecules).']];
   const [p,a,w,h,y]=pick(CQ);return mc({topic:'Ligand concepts',sec:'19.2',prompt:p,hint:h,why:y},a,w)},
  split(sub){const kind=sub||pick(['fill','fill','fill','unp','spin','mag','series','compare','wheel','wheel','nm','calc','colorless','concept']);
-  const octOK=Object.values(CX).filter(c=>c.geom!=='lin');
+  const octOK=Object.values(CX).filter(c=>c.geom!=='lin'&&isTM(c));
   if(kind==='fill'){let c,geom,d,spin,label,note,dWhy;
    if(Math.random()<.7){c=pick(octOK);geom=c.geom;d=dcount(c);spin=spinUsed(c);label=cf(c);
     note=geom==='oct'&&d>=4&&d<=7?spinWhy(c):geom==='tet'?'Tetrahedral: Δₜ is small, so it is always high spin.':geom==='sq'?'Square planar (d⁸ is typical): fill from the bottom, low spin.':'';
@@ -466,8 +473,8 @@ const GEN={
    return mc({topic:'Spectrochemical series',sec:'19.3',prompt:`With the same metal ion, which ligand gives the ${weak?'smallest':'largest'} crystal field splitting (Δₒ)?`,hint:'Use the spectrochemical series: halides are weak field, CN⁻ is strong field.',
     why:`Spectrochemical series (weak → strong): ${ser}. Of these, <b>${LIG[tgt].show}</b> is the ${weak?'weakest':'strongest'}.`},LIG[tgt].show,
     ks.filter(k=>k!==tgt).map(k=>[LIG[k].show,`${LIG[k].show} is ${SERIES.indexOf(k)>SERIES.indexOf(tgt)?'stronger':'weaker'} than ${LIG[tgt].show} in the series: ${ser}.`]))}
-  if(kind==='compare'){const groups={};Object.values(CX).forEach(c=>{if(c.geom==='oct'&&c.L.length===1&&SERIES.includes(c.L[0][0])){const g=c.m+c.ox;(groups[g]=groups[g]||[]).push(c)}});
-   const byOx={};Object.values(CX).forEach(c=>{if(c.geom==='oct'&&c.L.length===1){const g=c.m+c.L[0][0];(byOx[g]=byOx[g]||[]).push(c)}});
+  if(kind==='compare'){const groups={};Object.values(CX).forEach(c=>{if(isTM(c)&&c.geom==='oct'&&c.L.length===1&&SERIES.includes(c.L[0][0])){const g=c.m+c.ox;(groups[g]=groups[g]||[]).push(c)}});
+   const byOx={};Object.values(CX).forEach(c=>{if(isTM(c)&&c.geom==='oct'&&c.L.length===1){const g=c.m+c.L[0][0];(byOx[g]=byOx[g]||[]).push(c)}});
    const useOx=Math.random()<.3,pools=Object.values(useOx?byOx:groups).filter(a=>a.length>1&&(!useOx||a[0].ox!==a[1].ox)),pair=shuf(pick(pools)).slice(0,2);
    const [a,b]=pair,big=useOx?(a.ox>b.ox?a:b):(SERIES.indexOf(a.L[0][0])>SERIES.indexOf(b.L[0][0])?a:b),sm=big===a?b:a,asks=a.unp===5||b.unp===5?'big':pick(['short','big']);   /* high-spin d⁵ barely absorbs (spin-forbidden), so ask about Δₒ, not the wavelength absorbed */
    const reason=useOx?`Same ligand, but ${big.m}${chg(big.ox)} has the higher charge: it pulls the ligands closer, so Δₒ is larger.`:`Same metal ion; ${LIG[big.L[0][0]].show} is a stronger-field ligand than ${LIG[sm.L[0][0]].show}, so Δₒ is larger.`;
@@ -489,7 +496,7 @@ const GEN={
    let kj;do kj=rnd(172,295);while(kj%10===0);const nm=nmFromkJ(kj);
    return {type:'num',topic:'Wavelength from Δ',sec:'19.3',video:'light',prompt:`A complex has Δₒ = ${kj} kJ/mol. What wavelength of light (in nm) does it absorb?`,answer:nm,sf:3,tol:0.006,unit:'nm',
     hint:'Per photon: E = Δₒ × 1000 ÷ 6.022×10²³ (J). Then λ = hc/E, and change meters to nm (× 10⁹).',why:`E per photon = ${kj}×10³ J/mol ÷ 6.022×10²³ = ${fmt(kj*1000/NA,4)} J. λ = hc/E = <b>${fmt(nm,3)} nm</b> (${colorAt(nm)} light, so the solution looks ${comp(colorAt(nm))}).`}}
-  if(kind==='colorless'){const cl=pick(Object.values(CX).filter(c=>dcount(c)===10&&c.ox>0)),col=shuf(Object.values(CX).filter(c=>isFirstRow(c)&&c.unp!==5&&dcount(c)>0&&dcount(c)<10&&c.ox>0&&c.m!==cl.m)).slice(0,3);
+  if(kind==='colorless'){const cl=pick(Object.values(CX).filter(c=>isTM(c)&&dcount(c)===10&&c.ox>0)),col=shuf(Object.values(CX).filter(c=>isFirstRow(c)&&c.unp!==5&&dcount(c)>0&&dcount(c)<10&&c.ox>0&&c.m!==cl.m)).slice(0,3);
    return mc({topic:'Why some complexes are colorless',sec:'19.3',prompt:'Which complex is colorless?',hint:'Color comes from an electron jumping from a lower d level to an empty spot in a higher d level. Which ion has no room to jump?',
     why:`${cl.m}${chg(cl.ox)} is <b>d¹⁰</b>: every d orbital is full, so no d→d jump can absorb visible light. ${cf(cl)} is colorless. (High-spin d⁵ ions such as Mn²⁺ and Fe³⁺ with weak-field ligands are pale, not colorless: each d→d jump would have to flip an electron's spin, which is spin-forbidden, so they absorb only weakly.)`},cf(cl),
     col.map(c=>[cf(c),`${c.m}${chg(c.ox)} is d${supn(dcount(c))}: it has room for a d→d jump, so it absorbs visible light and is colored.`]))}
@@ -521,7 +528,7 @@ const COURSE_NOTE={};
 const REFERENCE=[
  ['Charge bookkeeping','metal oxidation state + (sum of ligand charges) = charge of the complex. Counter ions outside [ ] balance it.'],
  ['Common ligands','<table>'+['NH3','H2O','CO','Cl','CN','OH','NO2','en','ox','EDTA'].map(k=>`<tr><td><b>${LIG[k].show.split(' ')[0]}</b></td><td>${LIG[k].n}</td><td>${sgn(LIG[k].q)}</td><td>${LIG[k].dent} bond${LIG[k].dent>1?'s':''}</td></tr>`).join('')+'</table>'],
- ['Naming steps','① cation before anion ② ligands A→Z (ignore prefixes) with di/tri/tetra/penta/hexa, or bis/tris for en ③ metal (+ -ate if the complex is negative: ferrate, cuprate, argentate, aurate) ④ Roman numeral = oxidation state. IUPAC 2005 also writes -ido (chlorido, cyanido).'],
+ ['Naming steps','① cation before anion ② ligands A→Z (ignore prefixes) with di/tri/tetra/penta/hexa, or bis/tris for en ③ metal (+ -ate if the complex is negative: ferrate, cuprate, argentate, aurate; tin → stannate, lead → plumbate) ④ Roman numeral = oxidation state. IUPAC 2005 also writes -ido (chlorido, cyanido).'],
  ['d electrons','d count = group number − oxidation state. Transition metals lose 4s before 3d: Fe²⁺ = [Ar] 3d⁶.'],
  ['Crystal field splitting','Octahedral: t₂g (3, low) and e<sub>g</sub> (2, high), gap Δₒ. Tetrahedral: e (2, low) and t₂ (3, high), Δₜ ≈ 4/9 Δₒ → high spin. Square planar d⁸: low spin, diamagnetic.'],
  ['Spectrochemical series','I⁻ < Br⁻ < Cl⁻ < F⁻ < H₂O < C₂O₄²⁻ < NH₃ < en < NO₂⁻ < CN⁻ (weak → strong). Strong field → big Δ → low spin, absorbs shorter λ.'],
