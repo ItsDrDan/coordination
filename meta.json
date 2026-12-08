@@ -1,0 +1,31 @@
+{
+  "title": "Crystal Field Day! — ItsDrDan",
+  "author": "Dr. Dan (ItsDrDan)",
+  "course": "CHEM 1B",
+  "description": "Transition metals and coordination chemistry for CHEM 1B (OpenStax Chemistry 2e, Chapter 19). Five modes: Name It (complex ions and coordination compounds ↔ IUPAC names, both directions, 76 compounds), Count It (coordination number, oxidation state of the metal, d-electron count, ion electron configurations, charge of a complex ion, Werner's AgCl test, ions in solution), Ligand Lab (denticity, chelating ligands, the chelate effect, EDTA, heme and CO poisoning, cisplatin, cis/trans and fac/mer isomers drawn in 3-D, counting geometric isomers, optical isomers), Split It (tap electrons into octahedral, tetrahedral and square-planar d-orbital diagrams, high vs. low spin, unpaired electrons, para- vs. diamagnetism, the spectrochemical series, which complex absorbs shorter wavelengths, a color wheel and spectrum bar for color absorbed vs. color seen, Δ from wavelength and wavelength from Δ) and a 10-question Skill Check with a study plan. Every question has a hint, an explanation of the right answer and a reason for each wrong choice; hints link to matched ItsDrDan videos or the OpenStax section.",
+  "tags": ["chemistry", "CHEM 1B", "transition metals", "coordination chemistry", "complex ions", "ligands", "naming coordination compounds", "coordination number", "oxidation state", "d electrons", "electron configuration", "chelate", "chelate effect", "EDTA", "isomers", "cis trans", "fac mer", "optical isomers", "crystal field theory", "high spin", "low spin", "spectrochemical series", "paramagnetic", "diamagnetic", "color wheel", "skill check"],
+  "version": "1.0",
+  "status": "working",
+  "provides": [
+    {
+      "what": "Coordination compound data (54 complexes + 22 salts with names, geometry, spin, unpaired electrons, isomer counts) and an IUPAC complex-naming builder",
+      "where": "index.html (between CORE-START and CORE-END)",
+      "use": "Copy CX/SALTS/LIG/MET and coreName()/itemName(); tools/check.js shows how to load the block in Node"
+    },
+    {
+      "what": "Tap-to-fill d-orbital splitting diagram (octahedral, tetrahedral, square planar) with Hund's-rule and high/low-spin grading",
+      "where": "index.html",
+      "use": "LEVELS + fillKey() for the answer key; splitHTML()/paintSplit() and the 'split' branch of check() for the UI"
+    },
+    {
+      "what": "Color wheel and visible-spectrum SVG drawings (absorbed vs. seen color, nm marker)",
+      "where": "index.html",
+      "use": "wheelSVG(absorbed, seen) and specSVG(nm) return SVG strings"
+    },
+    {
+      "what": "Isomer brute-force checker: counts geometric isomers and finds chirality over the octahedral, square-planar and tetrahedral symmetry operations",
+      "where": "tools/check.js",
+      "use": "isomers({geom, L:[[ligand, count]...]}) returns one entry per geometric isomer with chiral and cis/trans"
+    }
+  ]
+}

@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Crystal Field Day! CHEM 1B Ch 19 (OpenStax Chemistry 2e): transition metals and coordination chemistry.
+ Built from Study Games/game-template.html (2026-12-08). Shared pieces: chemparse v2, tour v2, track.js, present.js,
+ icons, embed.js (ddView), party.v1.js. The chemistry data and question makers sit between CORE-START and CORE-END
+ so tools/check.js can load them in Node and re-derive every keyed answer. -->
+<title>Crystal Field Day! • ItsDrDan • CHEM 1B</title>
+<!-- shared pieces (keep these lines as they are) -->
+<script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script>
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
+<script src="https://itsdrdan.github.io/games/track.js" defer></script>
+<script src="../finalexam/assets/present.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
+<style>
+:root{--ink:#22313b;--muted:#5c6a75;--line:#e4dfd3;--card:#fffefa;--blue:#4a9fd6}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);line-height:1.45;min-height:100vh;
+ background:radial-gradient(circle at 8% -5%,#e6f0ff 0,transparent 38%),radial-gradient(circle at 95% 5%,#f3e6ff 0,transparent 34%),linear-gradient(120deg,#f3faff,#fffaf2 50%,#f7f1ff);background-attachment:fixed}
+button,input,select{font:inherit;color:inherit}.hidden{display:none!important}
+html{touch-action:manipulation}
+button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.app{max-width:1280px;margin:0 auto;padding:14px 14px 40px}
+.card{background:var(--card);border:1px solid #dfe8ef;border-radius:22px;box-shadow:0 8px 22px #2a5a7a10;padding:18px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 26px;border-radius:24px;border:1px solid #d9e6f1;background:linear-gradient(115deg,#fff,#f0f8ff 55%,#f6efff);box-shadow:0 12px 30px #2a5a7a14}
+.badge{display:inline-block;background:#fff;border:1px solid #e3dccd;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800}
+.hero h1{margin:6px 0 4px;font-size:clamp(30px,4.2vw,46px);line-height:1.08;font-weight:900;letter-spacing:-.02em}
+.hero h1 .a{color:#e0675a}.hero h1 .b{background:linear-gradient(90deg,#2f8fd0,#8a5cc7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.subtitle{margin:0;color:var(--muted);font-size:15.5px}
+.logo{width:104px;flex:0 0 104px}.logo svg{display:block;width:100%;height:auto}
+details.howto{margin:10px 0;border:2px solid #9fb6e8;border-bottom-width:5px;border-radius:18px;background:linear-gradient(120deg,#f7f3ff,#eef7ff)}
+details.howto>summary{list-style:none;cursor:pointer;padding:12px 18px;font-weight:900;font-size:18px;min-height:48px;display:flex;justify-content:space-between;align-items:center}
+details.howto>summary::-webkit-details-marker{display:none}
+details.howto>summary:after{content:"Tap to open ▾";font-size:13px;color:#fff;background:#4a6fc4;padding:5px 12px;border-radius:999px}
+details.howto[open]>summary:after{content:"Hide ▴";background:none;color:#4a6fc4}
+details.howto ul{margin:0 18px 14px;padding-left:22px;line-height:1.6}
+.howto-row{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.howto-row>details.howto{flex:1;min-width:0;margin:0}.howto-row #tourSlot .ddtour-btn{min-height:56px;margin-top:0}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.mode{cursor:pointer;text-align:left;border:2px solid var(--ma);border-bottom-width:5px;border-radius:16px;background:linear-gradient(145deg,#ffffffa6,var(--mb));padding:10px 12px;display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center;min-height:64px;box-shadow:0 4px 12px #2634400d;transition:transform .15s,box-shadow .15s}
+.mode:hover{transform:translateY(-3px);box-shadow:0 10px 20px #26344018}
+.mode.on{outline:3px solid var(--ma);outline-offset:3px}
+.mode .ic{grid-row:span 2;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--ma);color:#fff;font-size:22px}
+.mode b{font-size:17px;line-height:1.2}.mode small{font-size:12px;color:#4c5a65;font-weight:600}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"card ref" "card jour" "card vid";gap:14px;align-items:start;margin-top:10px}
+#practice{grid-area:card;position:relative;overflow:hidden}#refPanel{grid-area:ref}#journey{grid-area:jour}#videoPanel{grid-area:vid}
+#practice:before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#e5483f,#f39a2b,#f2d33b,#4fae5b,#3d7fd6,#8a5cc7)}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.toprow h2{margin:0;font-size:27px;font-weight:900}
+.stats{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stat{display:inline-flex;flex-direction:column;align-items:center;min-width:76px;padding:5px 10px;border-radius:14px;line-height:1.05}
+.stat b{font-size:22px;font-weight:900}.stat small{font-size:11.5px;font-weight:800;color:#4c5a65}
+.s1{background:#e5f6ea}.s2{background:#fff1d1}.s3{background:#efe8fb}.pop b{animation:pop .45s}@keyframes pop{40%{transform:scale(1.35)}}
+.btn{border:0;border-radius:14px;padding:12px 18px;font-weight:900;font-size:17px;cursor:pointer;min-height:48px;transition:transform .08s}
+.btn:active:not(:disabled){transform:translateY(2px)}.btn:disabled{opacity:.55;cursor:default}
+.dark{background:linear-gradient(180deg,#2f4650,#22343c);color:#fff;box-shadow:0 4px 0 #142128}
+.check{background:linear-gradient(180deg,#5cb2e6,#3b8ccb);color:#fff;box-shadow:0 4px 0 #2d73a8}
+.hint{background:#fff3c9;border:2px solid #efd27a;box-shadow:0 3px 0 #e0bd55}
+.show{background:#efe8fb;border:2px solid #cdbbec;box-shadow:0 3px 0 #b49ddc}
+.prompt{font-size:21px;font-weight:800;margin:14px 0 8px}
+.qnum{display:inline-block;font-size:13px;font-weight:900;background:#263840;color:#fff;border-radius:999px;padding:3px 10px;margin-top:12px}
+.qbox{background:radial-gradient(circle at 50% 0,#f7fbff,#fff 70%);border:2px solid #e1ebf3;border-radius:18px;padding:14px;margin:8px 0;font-size:18px;text-align:center}
+.qbox svg{max-width:100%;height:auto}
+.big{font-size:28px;font-weight:900;letter-spacing:.01em}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.options.two{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}.options.two .opt{padding:8px 9px;gap:7px;overflow-wrap:normal;word-break:keep-all;font-size:16px}.options.two .L{flex-basis:24px;height:24px;font-size:13px}
+.opt{display:flex;gap:10px;align-items:center;text-align:left;background:#fff;border:2px solid #dcd6c8;border-bottom-width:4px;border-radius:16px;padding:10px 14px;min-height:56px;font-size:17px;font-weight:700;cursor:pointer;overflow-wrap:anywhere}
+.opt .L{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#e6f2ff;color:#3b82b4;font-size:14px;font-weight:900}
+.opt .sw{flex:0 0 22px;height:22px;border-radius:6px;border:2px solid #0002}
+.opt.sel{border-color:var(--blue);background:#eaf5fd}.opt.sel .L{background:#4a9fd6;color:#fff}
+.opt.right{border-color:#4fa36a;background:#e8f7ec}.opt.right .L{background:#4fa36a;color:#fff}
+.opt.wrong{border-color:#d9776f;background:#fdeeed}.opt.wrong .L{background:#d9776f;color:#fff}
+.numrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.num{flex:1;min-width:200px;min-height:54px;font-size:20px;font-weight:700;border:2px solid #9fb6c8;border-radius:14px;padding:8px 14px}
+.unit{font-size:18px;font-weight:800}
+.tip{font-size:13px;color:var(--muted);margin:4px 2px}
+.btnrow{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-top:14px}
+.hintbox{display:none;margin-top:10px;border-radius:14px;padding:10px 14px;border-left:7px solid #efc94c;background:linear-gradient(90deg,#fff5d2,#fffbec);font-weight:600}.hintbox.on{display:block}
+.fb{margin-top:10px;border-radius:14px;line-height:1.5}
+.fb.good{border-left:7px solid #4fa36a;background:linear-gradient(90deg,#e6f6ea,#f4fbf6);padding:12px 14px}
+.fb.bad{border-left:7px solid #d9776f;background:linear-gradient(90deg,#fdecea,#fff7f6);padding:12px 14px}
+.fb .after{margin-top:8px;text-align:center}.fb .after svg{max-width:100%;height:auto}
+#nextBottom{width:100%;margin-top:10px}
+.linkbtn{border:0;background:none;padding:0;color:#2f7fbf;font-weight:800;cursor:pointer;text-decoration:underline}
+/* d-orbital splitting diagram (Split It) */
+.split{display:flex;flex-direction:column;gap:6px;align-items:stretch;max-width:440px;margin:6px auto}
+.lvl{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px}
+.lvl .lab{font-weight:900;font-size:15px;text-align:right;color:#4b3d7a}
+.lvl .boxes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.orb{width:62px;min-height:58px;border:3px solid #5d6f7d;border-radius:10px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:2px 0 0;font-size:24px;font-weight:900;line-height:1.05;color:#2f4fa8}
+.orb small{font-size:10.5px;font-weight:800;color:#5c6a75;margin-top:auto;padding-bottom:2px}
+.orb:disabled{cursor:default}.orb.ok{border-color:#4fa36a;background:#effaf2}
+.gap{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;min-height:34px}
+.gap span:last-child{border-left:3px dashed #b49ddc;margin-left:50%;padding-left:8px;font-weight:900;color:#8a5cc7;font-size:14px}
+.ecount{font-weight:900}
+.results{text-align:center}.results .score{font-size:46px;font-weight:900;color:#2f8fd0}
+.plan{text-align:left;margin:10px auto;max-width:520px;padding-left:20px;line-height:1.7}
+.side{padding:0}.side>summary{cursor:pointer;list-style:none;padding:12px 16px;font-weight:900;font-size:17px;min-height:48px;display:flex;align-items:center;gap:8px;border-radius:22px}
+.side>summary::-webkit-details-marker{display:none}.side>summary:after{content:'▸';margin-left:auto;transition:transform .15s}.side[open]>summary:after{transform:rotate(90deg)}
+.side>.body{padding:6px 16px 14px}
+#refPanel>summary{background:linear-gradient(120deg,#f2ecff,#eaf5ff)}#videoPanel>summary{background:linear-gradient(120deg,#fff1e6,#fdeef2)}#journey>summary{background:linear-gradient(120deg,#fff8e6,#eef6ff)}
+.refcard{background:#fff;border:1px solid #e6e0d2;border-left:5px solid #a88fd8;border-radius:12px;padding:7px 10px;font-size:13.5px;margin-bottom:7px}
+.refcard table{border-collapse:collapse;width:100%;font-size:12.5px}.refcard td{border-top:1px solid #eee;padding:2px 4px}
+.xprow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:800;font-size:14px}
+.track{height:12px;background:#ece5d6;border-radius:99px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#8fd8c8,#b9a3e6);transition:width .3s}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+.bdg{border:2px dashed #d5dce2;border-radius:12px;padding:7px 9px;font-size:12.5px;opacity:.55;background:#fff}.bdg.got{opacity:1;border:2px solid #f0cf86;background:#fff8e6}.bdg b{display:block;font-size:13.5px}
+.vidcard{background:linear-gradient(120deg,#fff7ef,#fdf0f4);border:1px solid #f1d9cf;border-radius:14px;padding:9px 12px;margin-bottom:10px}
+.vidcard small{display:block;font-size:11.5px;font-weight:900;text-transform:uppercase;color:#c0645a}
+.vwrap{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#222}.vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;background:#fff8e6;border:3px solid #f0cf86;border-radius:16px;padding:12px 18px;font-weight:800;pointer-events:none;transition:.3s;z-index:50}.toast.on{opacity:1;transform:translate(-50%,0)}
+.confetti{position:fixed;top:-20px;width:10px;height:14px;border-radius:2px;animation:fall 3s linear forwards;z-index:40;pointer-events:none}@keyframes fall{to{transform:translateY(calc(var(--ddVh,1vh)*105)) rotate(720deg)}}
+@media(max-width:1000px){.main{grid-template-columns:1fr;grid-template-areas:"card" "ref" "jour" "vid"}}
+@media(max-width:700px){.app{padding:10px}.hero{padding:12px 14px}.subtitle{display:none}.logo{width:68px;flex-basis:68px}.options{grid-template-columns:1fr}.stats{width:100%}.stat{flex:1}
+ .btnrow{grid-template-columns:1fr 1fr}.btnrow .check{grid-column:1/-1}.toprow h2{font-size:23px}.prompt{font-size:18px}.big{font-size:24px}
+ .lvl,.gap{grid-template-columns:64px 1fr}.orb{width:54px;min-height:56px}.lvl .lab{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="toast" id="toast" role="status"></div>
+<div class="app">
+<section class="hero"><div>
+ <span class="badge">🌈 Transition Metals • ItsDrDan • CHEM 1B</span>
+ <h1><span class="a">Crystal Field</span> <span class="b">Day!</span></h1>
+ <p class="subtitle">Name complex ions, count d electrons, build chelates and isomers, and split the d orbitals to explain color and magnetism.</p>
+</div>
+<div class="logo" aria-hidden="true"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="50" fill="#f4efff" stroke="#c9b8ec" stroke-width="3"/>
+ <g stroke="#5d6f7d" stroke-width="4" stroke-linecap="round"><line x1="52" y1="52" x2="52" y2="16"/><line x1="52" y1="52" x2="52" y2="88"/><line x1="52" y1="52" x2="18" y2="52"/><line x1="52" y1="52" x2="86" y2="52"/></g>
+ <line x1="52" y1="52" x2="30" y2="74" stroke="#5d6f7d" stroke-width="7" stroke-linecap="round"/><line x1="52" y1="52" x2="74" y2="30" stroke="#5d6f7d" stroke-width="3" stroke-dasharray="4 3"/>
+ <circle cx="52" cy="14" r="9" fill="#e5483f"/><circle cx="86" cy="52" r="9" fill="#f39a2b"/><circle cx="74" cy="30" r="8" fill="#f2d33b"/><circle cx="52" cy="90" r="9" fill="#4fae5b"/><circle cx="18" cy="52" r="9" fill="#3d7fd6"/><circle cx="30" cy="74" r="10" fill="#8a5cc7"/>
+ <circle cx="52" cy="52" r="13" fill="#43b6a8" stroke="#fff" stroke-width="3"/><text x="52" y="57" font-size="13" font-weight="900" text-anchor="middle" fill="#fff" font-family="Inter,system-ui,sans-serif">M</text></svg></div>
+</section>
+<div class="howto-row"><details class="howto"><summary>📘 How to use this game</summary><ul>
+ <li><b>Pick a mode</b> below. <b>🎯 Skill Check</b> gives you a study plan.</li>
+ <li><b>Answer</b>, then press <b>Check Answer</b>. Wrong? Read why, then try again.</li>
+ <li>In <b>🌈 Split It</b>, tap a box to add electrons: empty → ↑ → ↑↓.</li>
+ <li><b>💡 Hint</b> gives a clue. <b>👀 Show Answer</b> reveals it but earns no point.</li></ul></details><span id="tourSlot"></span></div>
+<nav class="modes" id="modes" aria-label="Choose a mode"></nav>
+<div class="main">
+<section class="card" id="practice">
+ <div class="toprow"><h2 id="modeTitle">Mode</h2><div class="stats">
+  <span class="stat s1"><b id="nCorrect">0</b><small>✅ Correct</small></span><span class="stat s2"><b id="nStreak">0</b><small>🔥 Streak</small></span><span class="stat s3"><b id="nAssist">0</b><small>👀 Assisted</small></span>
+  <button class="btn dark" id="newBtn">New Question ↻</button></div></div>
+ <div id="qArea"></div>
+ <div class="btnrow"><button class="btn check" id="checkBtn">Check Answer</button><button class="btn hint" id="hintBtn">💡 Hint</button><button class="btn show" id="showBtn">👀 Show Answer</button></div>
+ <div class="hintbox" id="hintBox"></div><div class="fb" id="fb" role="status" aria-live="polite"></div>
+ <button class="btn dark hidden" id="nextBottom">Next question →</button>
+</section>
+<details class="card side" id="refPanel"><summary>🧠 Reference</summary><div class="body" id="refBody"></div></details>
+<details class="card side" id="journey"><summary>🧭 Chemistry Journey <span class="badge" id="jChip" style="margin-left:auto;margin-right:6px">Level 1</span></summary><div class="body">
+ <div class="xprow"><span id="lvl">Level 1</span><div class="track"><div class="fill" id="xpFill"></div></div><span id="xpTxt">0 / 100 XP</span></div>
+ <div class="badges" id="badges"></div><button class="btn" id="resetBtn" style="margin-top:10px;font-size:14px;min-height:40px;background:#fff;border:2px solid #d5dce2">Reset progress</button></div></details>
+<details class="card side" id="videoPanel"><summary>🎥 Learn with Dr. Dan</summary><div class="body"><div class="vidcard" id="vidCard"></div><div class="vwrap" id="vwrap"><iframe id="player" title="Dr. Dan video" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div></div></details>
+</div></div>
+<script>
+/* =============================== GAME SETTINGS =============================== */
+const GAME_ID='coordination';
+const GAME_NAME='Crystal Field Day!';
+const GAME_ICON='🌈';
+const GAME_KEY='itsdrdan-coordination';
+const COURSES=[];                              /* CHEM 1B only: no course picker */
+const MODES=[
+ {id:'name',title:'Name It',short:'Complex ions ↔ names',icon:'🏷️',mb:'#e6f2ff',ma:'#6fa3d6'},
+ {id:'count',title:'Count It',short:'CN, oxidation state, d electrons',icon:'🔢',mb:'#e7f6e9',ma:'#6fb07f'},
+ {id:'ligand',title:'Ligand Lab',short:'Chelates and isomers',icon:'🦀',mb:'#fff1e3',ma:'#e09a52'},
+ {id:'split',title:'Split It',short:'Crystal fields, spin, magnetism and color',icon:'🌈',mb:'#f1ebff',ma:'#9a7fd4'},
+ {id:'quiz',title:'Skill Check',short:'10 questions + a study plan',icon:'🎯',mb:'#ffe9ec',ma:'#d9707e'}];
+const READ={'19.1':['19.1 Properties of transition metals','https://openstax.org/books/chemistry-2e/pages/19-1-occurrence-preparation-and-properties-of-transition-metals-and-their-compounds'],
+ '19.2':['19.2 Coordination chemistry','https://openstax.org/books/chemistry-2e/pages/19-2-coordination-chemistry-of-transition-metals'],
+ '19.3':['19.3 Color and magnetism','https://openstax.org/books/chemistry-2e/pages/19-3-spectroscopic-and-magnetic-properties-of-coordination-compounds']};
+/* Dr. Dan has no Ch 19 video yet: these are his closest videos (start times from games/data/transcripts.json). Questions without one show the OpenStax section instead. */
+const VIDEO_FOR={config:['a73T36_j0Xg',760,'Electron configurations: the d-orbital example'],hund:['84sL9kEAVmQ',148,"Orbital diagrams and Hund's rule"],
+ roman:['CTvvJRGMdxY',546,'Roman numerals for metals with more than one charge'],magnet:['r3IGajq0hD8',0,'Paramagnetic vs. diamagnetic'],
+ cistrans:['JutTTWvB2wQ',0,'Cis and trans (shown on alkenes: same idea)'],chiral:['RudBXy5lTuU',5,'Chirality, mirror images and enantiomers'],
+ light:['AgKAXoYLRBA',44,'Light: wavelength, energy and color'],ions:['wCVdwxuh__U',0,'Polyatomic ions on the Green Sheet']};
+
+/*CORE-START*/
+/* ---------- chemistry data (hand-entered; tools/check.js re-derives every value) ---------- */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[Math.floor(Math.random()*a.length)],shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const SUBD='₀₁₂₃₄₅₆₇₈₉',SUPD='⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub=n=>n>1?String(n).replace(/\d/g,d=>SUBD[d]):'',supn=n=>String(n).replace(/\d/g,d=>SUPD[d]);
+const chg=q=>q===0?'':(Math.abs(q)===1?'':supn(Math.abs(q)))+(q>0?'⁺':'⁻');
+const sgn=x=>x>0?'+'+x:x<0?'−'+(-x):'0';
+const ROMAN=['0','I','II','III','IV','V','VI','VII','VIII'];
+const PRE=['','','di','tri','tetra','penta','hexa'],CXPRE=['','','bis','tris','tetrakis'];
+/* g = group number (d count of the ion = g − oxidation state); s = 4s electrons in the neutral atom (row 4 only) */
+const MET={Ti:{g:4,n:'titanium',a:'titanate',row:4,s:2},V:{g:5,n:'vanadium',a:'vanadate',row:4,s:2},Cr:{g:6,n:'chromium',a:'chromate',row:4,s:1},
+ Mn:{g:7,n:'manganese',a:'manganate',row:4,s:2},Fe:{g:8,n:'iron',a:'ferrate',bad:'ironate',lat:'ferrum',row:4,s:2},Co:{g:9,n:'cobalt',a:'cobaltate',row:4,s:2},
+ Ni:{g:10,n:'nickel',a:'nickelate',row:4,s:2},Cu:{g:11,n:'copper',a:'cuprate',bad:'copperate',lat:'cuprum',row:4,s:1},Zn:{g:12,n:'zinc',a:'zincate',row:4,s:2},
+ Pd:{g:10,n:'palladium',a:'palladate',row:5},Ag:{g:11,n:'silver',a:'argentate',bad:'silverate',lat:'argentum',row:5},
+ Pt:{g:10,n:'platinum',a:'platinate',row:6},Au:{g:11,n:'gold',a:'aurate',bad:'goldate',lat:'aurum',row:6}};
+/* ligands: f formula, p = needs parentheses, n = name in a complex, raw = the everyday name (a common mistake), q charge, dent = donor atoms,
+   fc = field class used for spin (OpenStax spectrochemical series: I⁻ < Br⁻ < Cl⁻ < F⁻ < H₂O < C₂O₄²⁻ < NH₃ < en < NO₂⁻ < CN⁻) */
+const LIG={
+ NH3:{f:'NH₃',p:1,n:'ammine',raw:'ammonia',q:0,dent:1,don:'N',fc:'middle',show:'NH₃'},
+ H2O:{f:'H₂O',p:1,n:'aqua',raw:'water',q:0,dent:1,don:'O',fc:'weak',show:'H₂O'},
+ Cl:{f:'Cl',n:'chloro',raw:'chloride',q:-1,dent:1,don:'Cl',fc:'weak',show:'Cl⁻'},
+ F:{f:'F',n:'fluoro',raw:'fluoride',q:-1,dent:1,don:'F',fc:'weak',show:'F⁻'},
+ Br:{f:'Br',n:'bromo',raw:'bromide',q:-1,dent:1,don:'Br',fc:'weak',show:'Br⁻'},
+ I:{f:'I',n:'iodo',raw:'iodide',q:-1,dent:1,don:'I',fc:'weak',show:'I⁻'},
+ CN:{f:'CN',p:1,n:'cyano',raw:'cyanide',q:-1,dent:1,don:'C',fc:'strong',show:'CN⁻'},
+ CO:{f:'CO',p:1,n:'carbonyl',raw:'carbon monoxide',q:0,dent:1,don:'C',fc:'strong',show:'CO'},
+ OH:{f:'OH',p:1,n:'hydroxo',raw:'hydroxide',q:-1,dent:1,don:'O',fc:'weak',show:'OH⁻'},
+ NO2:{f:'NO₂',p:1,n:'nitro',raw:'nitrite',q:-1,dent:1,don:'N',fc:'strong',show:'NO₂⁻'},
+ en:{f:'en',p:1,n:'ethylenediamine',cx:1,q:0,dent:2,don:'2 N',fc:'strong',show:'en (H₂NCH₂CH₂NH₂)'},
+ ox:{f:'ox',p:1,n:'oxalato',raw:'oxalate',q:-2,dent:2,don:'2 O',fc:'weak',show:'ox²⁻ (C₂O₄²⁻)'},
+ EDTA:{f:'EDTA',p:1,n:'ethylenediaminetetraacetato',cx:1,bare1:1,q:-4,dent:6,don:'2 N + 4 O',fc:'strong',show:'EDTA⁴⁻'}};
+const SERIES=['I','Br','Cl','F','H2O','ox','NH3','en','NO2','CN'];   /* weak → strong (OpenStax 19.3) */
+const CTR={K:{f:'K',q:1,n:'potassium',ion:'K⁺'},Na:{f:'Na',q:1,n:'sodium',ion:'Na⁺'},Cl:{f:'Cl',q:-1,n:'chloride',ion:'Cl⁻'},
+ Br:{f:'Br',q:-1,n:'bromide',ion:'Br⁻'},NO3:{f:'NO₃',p:1,q:-1,n:'nitrate',ion:'NO₃⁻'},SO4:{f:'SO₄',p:1,q:-2,n:'sulfate',ion:'SO₄²⁻'}};
+/* complexes: name, spin (octahedral d4–d7), unp (unpaired electrons) and isomer facts are hand-entered and re-derived by tools/check.js */
+const CX={};
+function cx(id,m,ox,ls,geom,name,o){CX[id]=Object.assign({id,m,ox,L:ls.split(',').map(s=>{const [k,n]=s.trim().split(' ');return [k,+(n||1)]}),geom,name},o||{})}
+cx('c1','Co',3,'NH3 6','oct','hexaamminecobalt(III)',{spin:'low',unp:0,col:'yellow-orange',geo:1,chiral:0});
+cx('c2','Co',3,'F 6','oct','hexafluorocobaltate(III)',{spin:'high',unp:4});
+cx('c3','Fe',2,'CN 6','oct','hexacyanoferrate(II)',{spin:'low',unp:0});
+cx('c4','Fe',3,'CN 6','oct','hexacyanoferrate(III)',{spin:'low',unp:1});
+cx('c5','Fe',2,'H2O 6','oct','hexaaquairon(II)',{spin:'high',unp:4});
+cx('c6','Fe',3,'H2O 6','oct','hexaaquairon(III)',{spin:'high',unp:5});
+cx('c7','Cu',2,'H2O 6','oct','hexaaquacopper(II)',{unp:1,seen:'blue'});
+cx('c8','Cu',2,'NH3 4','sq','tetraamminecopper(II)',{unp:1});
+cx('c9','Ni',2,'H2O 6','oct','hexaaquanickel(II)',{unp:2,seen:'green'});
+cx('c10','Ni',2,'NH3 6','oct','hexaamminenickel(II)',{unp:2});
+cx('c11','Ni',2,'CN 4','sq','tetracyanonickelate(II)',{unp:0});
+cx('c12','Ni',2,'Cl 4','tet','tetrachloronickelate(II)',{unp:2});
+cx('c13','Co',2,'Cl 4','tet','tetrachlorocobaltate(II)',{unp:3,seen:'blue'});
+cx('c14','Co',2,'H2O 6','oct','hexaaquacobalt(II)',{spin:'high',unp:3});
+cx('c15','Zn',2,'NH3 4','tet','tetraamminezinc(II)',{unp:0});
+cx('c16','Ag',1,'NH3 2','lin','diamminesilver(I)',{unp:0});
+cx('c17','Pt',2,'Cl 4','sq','tetrachloroplatinate(II)',{unp:0});
+cx('c18','Pt',2,'NH3 2,Cl 2','sq','diamminedichloroplatinum(II)',{unp:0,geo:2,chiral:0});
+cx('c19','Cr',3,'H2O 6','oct','hexaaquachromium(III)',{unp:3});
+cx('c20','Cr',3,'NH3 6','oct','hexaamminechromium(III)',{unp:3});
+cx('c21','Ti',3,'H2O 6','oct','hexaaquatitanium(III)',{unp:1});
+cx('c22','Mn',2,'H2O 6','oct','hexaaquamanganese(II)',{spin:'high',unp:5});
+cx('c23','Co',3,'en 3','oct','tris(ethylenediamine)cobalt(III)',{spin:'low',unp:0,geo:1,chiral:1});
+cx('c24','Co',3,'NH3 4,Cl 2','oct','tetraamminedichlorocobalt(III)',{spin:'low',unp:0,geo:2,chiral:0});
+cx('c25','Co',3,'NH3 5,Cl 1','oct','pentaamminechlorocobalt(III)',{spin:'low',unp:0,geo:1,chiral:0});
+cx('c26','Pt',4,'Cl 6','oct','hexachloroplatinate(IV)',{spin:'low',unp:0});
+cx('c27','Cr',0,'CO 6','oct','hexacarbonylchromium(0)',{spin:'low',unp:0});
+cx('c28','Ni',0,'CO 4','tet','tetracarbonylnickel(0)',{unp:0});
+cx('c29','Fe',3,'ox 3','oct','trioxalatoferrate(III)',{spin:'high',unp:5,geo:1,chiral:1});
+cx('c30','Ag',1,'CN 2','lin','dicyanoargentate(I)',{unp:0});
+cx('c31','Au',1,'CN 2','lin','dicyanoaurate(I)',{unp:0});
+cx('c32','Co',3,'EDTA 1','oct','ethylenediaminetetraacetatocobaltate(III)',{spin:'low',unp:0});
+cx('c33','Zn',2,'OH 4','tet','tetrahydroxozincate(II)',{unp:0});
+cx('c34','Co',3,'en 2,Cl 2','oct','dichlorobis(ethylenediamine)cobalt(III)',{spin:'low',unp:0,geo:2,chiral:'cis'});
+cx('c35','Pt',2,'en 1,Cl 2','sq','dichloro(ethylenediamine)platinum(II)',{unp:0,geo:1,chiral:0});
+cx('c36','Ni',2,'en 3','oct','tris(ethylenediamine)nickel(II)',{unp:2,geo:1,chiral:1});
+cx('c37','Cr',2,'H2O 6','oct','hexaaquachromium(II)',{spin:'high',unp:4});
+cx('c38','Cr',2,'CN 6','oct','hexacyanochromate(II)',{spin:'low',unp:2});
+cx('c39','Mn',3,'CN 6','oct','hexacyanomanganate(III)',{spin:'low',unp:2});
+cx('c40','Mn',2,'CN 6','oct','hexacyanomanganate(II)',{spin:'low',unp:1});
+cx('c41','Fe',3,'F 6','oct','hexafluoroferrate(III)',{spin:'high',unp:5});
+cx('c42','Co',2,'NO2 6','oct','hexanitrocobaltate(II)',{spin:'low',unp:1});
+cx('c43','Fe',3,'Cl 4','tet','tetrachloroferrate(III)',{unp:5});
+cx('c44','Mn',2,'Cl 4','tet','tetrachloromanganate(II)',{unp:5});
+cx('c45','Pd',2,'NH3 4','sq','tetraamminepalladium(II)',{unp:0});
+cx('c46','Au',3,'Cl 4','sq','tetrachloroaurate(III)',{unp:0});
+cx('c47','V',3,'H2O 6','oct','hexaaquavanadium(III)',{unp:2});
+cx('c48','Zn',2,'H2O 6','oct','hexaaquazinc(II)',{unp:0});
+cx('c49','Cr',3,'H2O 4,Cl 2','oct','tetraaquadichlorochromium(III)',{unp:3,geo:2,chiral:0});
+cx('c50','Co',3,'NO2 6','oct','hexanitrocobaltate(III)',{spin:'low',unp:0});
+cx('c51','Cu',1,'Cl 2','lin','dichlorocuprate(I)',{unp:0});
+cx('c52','Pt',2,'NH3 4','sq','tetraammineplatinum(II)',{unp:0});
+cx('c53','Co',3,'NH3 3,Cl 3','oct','triamminetrichlorocobalt(III)',{spin:'low',unp:0,geo:2,chiral:0});
+cx('c54','Zn',2,'NH3 2,Cl 2','tet','diamminedichlorozinc(II)',{unp:0,geo:1,chiral:0});
+const SALTS=[['K',3,'c4','potassium hexacyanoferrate(III)'],['K',4,'c3','potassium hexacyanoferrate(II)'],['Cl',3,'c1','hexaamminecobalt(III) chloride'],
+ ['SO4',1,'c8','tetraamminecopper(II) sulfate'],['Cl',2,'c25','pentaamminechlorocobalt(III) chloride'],['Na',2,'c26','sodium hexachloroplatinate(IV)'],
+ ['K',2,'c17','potassium tetrachloroplatinate(II)'],['Na',3,'c50','sodium hexanitrocobaltate(III)'],['K',1,'c30','potassium dicyanoargentate(I)'],
+ ['Cl',2,'c36','tris(ethylenediamine)nickel(II) chloride'],['Cl',1,'c49','tetraaquadichlorochromium(III) chloride'],['Cl',1,'c34','dichlorobis(ethylenediamine)cobalt(III) chloride'],
+ ['NO3',1,'c24','tetraamminedichlorocobalt(III) nitrate'],['Cl',2,'c52','tetraammineplatinum(II) chloride'],['K',2,'c11','potassium tetracyanonickelate(II)'],
+ ['NO3',1,'c16','diamminesilver(I) nitrate'],['Br',3,'c20','hexaamminechromium(III) bromide'],['Na',1,'c46','sodium tetrachloroaurate(III)'],
+ ['K',3,'c29','potassium trioxalatoferrate(III)'],['Na',2,'c33','sodium tetrahydroxozincate(II)'],['Cl',3,'c23','tris(ethylenediamine)cobalt(III) chloride'],
+ ['NO3',2,'c7','hexaaquacopper(II) nitrate']];
+
+/* ---------- derived values ---------- */
+const charge=c=>c.ox+c.L.reduce((s,[k,n])=>s+LIG[k].q*n,0);
+const cnum=c=>c.L.reduce((s,[k,n])=>s+LIG[k].dent*n,0);
+const nlig=c=>c.L.reduce((s,[,n])=>s+n,0);
+const dcount=c=>MET[c.m].g-c.ox;
+const GEOM={oct:'octahedral',tet:'tetrahedral',sq:'square planar',lin:'linear'};
+const lf=(k,n)=>{const L=LIG[k];return (L.p?'('+L.f+')':L.f)+sub(n)};
+const cform=(c,cnt)=>'['+c.m+c.L.map(([k,n])=>lf(k,cnt&&cnt[k]!=null?cnt[k]:n)).join('')+']';
+const ionF=(c,q)=>cform(c)+chg(q==null?charge(c):q);
+function ligName(k,n,o){const L=LIG[k],nm=o.raw&&L.raw?L.raw:L.n;
+ if(L.cx){if(n===1)return L.bare1?nm:'('+nm+')';return o.simplePre?PRE[n]+nm:CXPRE[n]+'('+nm+')'}
+ return (n>1?PRE[n]:'')+nm}
+function coreName(c,o){o=o||{};const ls=c.L.map(([k,n])=>[k,o.cnt&&o.cnt[k]!=null?o.cnt[k]:n]).sort((a,b)=>LIG[a[0]].n<LIG[b[0]].n?-1:1);if(o.rev)ls.reverse();
+ const M=MET[c.m],ate=o.ate!=null?o.ate:charge(c)<0,mn=ate?(o.bad&&M.bad?M.bad:M.a):M.n;
+ return ls.map(([k,n])=>ligName(k,n,o)).join('')+mn+'('+ROMAN[o.ox!=null?o.ox:c.ox]+')'}
+/* items = complex ions alone, or salts with counter ions */
+const ITEMS=[];for(const id in CX)ITEMS.push({c:CX[id],ctr:null});for(const [k,n,id,name] of SALTS)ITEMS.push({c:CX[id],ctr:{k,n},name});
+ITEMS.forEach(it=>{if(!it.name)it.name=it.c.name+(charge(it.c)?' ion':'')});
+function itemF(it,o){o=o||{};const c=it.c;if(!it.ctr)return cform(c,o.cnt)+chg(o.q!=null?o.q:charge(c));
+ const T=CTR[it.ctr.k],n=o.ctrN!=null?o.ctrN:it.ctr.n,cf=cform(c,o.cnt),tf=n>1&&T.p?'('+T.f+')'+sub(n):T.f+sub(n);return T.q>0?tf+cf:cf+tf}
+function itemName(it,o){o=o||{};const core=coreName(it.c,o);if(!it.ctr)return core+(charge(it.c)?' ion':'');
+ const T=CTR[it.ctr.k],tn=(o.ctrPre&&it.ctr.n>1?PRE[it.ctr.n]:'')+T.n;return T.q>0?tn+' '+core:core+' '+tn}
+const isFirstRow=c=>MET[c.m].row===4;
+/* spin rule used in feedback (and checked against every hand-entered spin): 4d/5d metals → low spin; any strong-field ligand → low;
+   NH₃ with a 3+ metal → low; otherwise high. Only matters for octahedral d4–d7. */
+function spinRule(c){if(MET[c.m].row>4)return 'low';if(c.L.some(([k])=>LIG[k].fc==='strong'))return 'low';if(c.L.some(([k])=>LIG[k].fc==='middle')&&c.ox>=3)return 'low';return 'high'}
+function spinWhy(c){if(MET[c.m].row>4)return `${MET[c.m].n[0].toUpperCase()+MET[c.m].n.slice(1)} is a ${MET[c.m].row===5?'4d':'5d'} metal: its Δ is large, so its complexes are low spin.`;
+ const s=c.L.find(([k])=>LIG[k].fc==='strong');if(s)return `${LIG[s[0]].show.split(' ')[0]} is a strong-field ligand (high in the spectrochemical series): Δₒ is bigger than the pairing energy, so the complex is low spin.`;
+ if(c.L.some(([k])=>LIG[k].fc==='middle')&&c.ox>=3)return `NH₃ is in the middle of the series, but with a 3+ metal ion Δₒ is large, so the complex is low spin.`;
+ const w=c.L.find(([k])=>LIG[k].fc==='weak')||c.L[0];return `${LIG[w[0]].show.split(' ')[0]} is a weak-field ligand: Δₒ is smaller than the pairing energy, so electrons spread out first (high spin).`}
+/* d-orbital levels, lowest energy first */
+const LEVELS={oct:[{lab:'t₂g',orbs:['xy','xz','yz']},{lab:'e<sub>g</sub>',orbs:['z²','x²−y²']}],
+ tet:[{lab:'e',orbs:['z²','x²−y²']},{lab:'t₂',orbs:['xy','xz','yz']}],
+ sq:[{lab:'',orbs:['xz','yz']},{lab:'',orbs:['z²']},{lab:'',orbs:['xy']},{lab:'',orbs:['x²−y²']}]};
+/* fill electrons: high spin = one in every orbital (low → high) before pairing; low spin = fill each level completely before the next */
+function fillKey(geom,d,spin){const lv=LEVELS[geom],cnt=lv.map(()=>0),size=lv.map(l=>l.orbs.length);let e=d;
+ if(spin==='high'){for(let p=0;p<2;p++)for(let i=0;i<lv.length;i++){const add=Math.min(size[i],e);cnt[i]+=add;e-=add}}
+ else for(let i=0;i<lv.length;i++){const add=Math.min(2*size[i],e);cnt[i]+=add;e-=add}
+ return cnt}
+const unpOf=(geom,cnt)=>cnt.reduce((s,n,i)=>{const z=LEVELS[geom][i].orbs.length;return s+(n<=z?n:2*z-n)},0);
+const spinUsed=c=>c.geom==='tet'?'high':c.geom==='sq'?'low':(c.spin||'high');
+const COLORS=['red','orange','yellow','green','blue','violet'],HEX={red:'#e5483f',orange:'#f39a2b',yellow:'#f2d33b',green:'#4fae5b',blue:'#3d7fd6',violet:'#8a5cc7'};
+const NM={violet:[400,450],blue:[450,495],green:[495,570],yellow:[570,590],orange:[590,620],red:[620,700]};
+const comp=col=>COLORS[(COLORS.indexOf(col)+3)%6];
+const colorAt=nm=>COLORS.find(k=>nm>=NM[k][0]&&nm<NM[k][1]);
+const HC=6.626e-34*2.998e8,NA=6.022e23;
+const kJfromNm=nm=>HC/(nm*1e-9)*NA/1000,nmFromkJ=kj=>HC*NA/(kj*1000)*1e9;
+/* isomer pictures: octahedral and square-planar positions (3-D vectors; opposite = trans) */
+const OCT=[[0,0,1],[0,0,-1],[-1,0,0],[1,0,0],[0,-1,0],[0,1,0]],SQ=[[-1,0,0],[1,0,0],[0,1,0],[0,-1,0]];
+const opposite=(a,b)=>a[0]===-b[0]&&a[1]===-b[1]&&a[2]===-b[2];
+
+/* ---------- question makers ---------- */
+const F=it=>itemF(it),cf=c=>ionF(c);
+const nm1=s=>s[0].toUpperCase()+s.slice(1);
+function mc(o,ans,wrong,base){/* wrong = [[text, why it is wrong]…]: keeps 3 different ones */const seen=new Set([ans]),w=[];for(const [t,y] of wrong){if(t==null||seen.has(t))continue;seen.add(t);w.push([t,y]);if(w.length===(base||3))break}
+ const whyNot={};w.forEach(([t,y])=>whyNot[t]=y);return Object.assign({type:'mc',options:shuf([ans,...w.map(x=>x[0])]),answer:ans,whyNot},o)}
+function oxWork(it){const c=it.c,q=charge(c);let s='';
+ if(it.ctr){const T=CTR[it.ctr.k];s+=`${it.ctr.n} ${T.ion} ${it.ctr.n>1?'ions give':'ion gives'} ${sgn(T.q*it.ctr.n)}, so the complex ion is ${cf(c)} (charge ${sgn(q)}). `}
+ const terms=c.L.filter(([k])=>LIG[k].q).map(([k,n])=>`${n}(${sgn(LIG[k].q)})`),neu=c.L.filter(([k])=>!LIG[k].q).map(([k])=>LIG[k].f);
+ return s+(neu.length?neu.join(' and ')+(neu.length>1?' are':' is')+' neutral. ':'')+`Metal: x${terms.length?' + '+terms.join(' + '):''} = ${sgn(q)}, so x = <b>${sgn(c.ox)}</b>.`}
+const ligList=c=>[...c.L].sort((a,b)=>LIG[a[0]].n<LIG[b[0]].n?-1:1).map(([k,n])=>`${n} ${LIG[k].f} → ${ligName(k,n,{})}`).join('; ');
+function nameWhy(it){const c=it.c,q=charge(c);
+ return `① ${oxWork(it)} ② Ligands in alphabetical order (ignore di-, tri-…): ${ligList(c)}. ③ ${q<0?`The complex is an anion, so the metal ends in <b>-ate</b>: ${MET[c.m].a}.`:q>0?'The complex is a cation, so keep the plain metal name.':'The complex is neutral: plain metal name, and no "ion".'} Add the Roman numeral (${ROMAN[c.ox]}).${it.ctr?` ④ ${CTR[it.ctr.k].q>0?'Cation first, then the complex anion.':'Complex cation first, then the anion.'}`:''}<br>Name: <b>${it.name}</b>`}
+function nameWrongs(it){const c=it.c,q=charge(c),M=MET[c.m],w=[];
+ if(q!==c.ox&&q>=0&&q<=8)w.push([itemName(it,{ox:q}),`(${ROMAN[q]}) is the charge of the whole complex, not the metal. Take away the ligand charges first.`]);
+ w.push([itemName(it,{ate:!(q<0)}),q<0?`This complex has a negative charge (${sgn(q)}), so the metal name must end in -ate (${M.a}).`:`Only negative complex ions use -ate. This one is ${q>0?'positive':'neutral'}, so use "${M.n}".`]);
+ if(q<0&&M.bad)w.push([itemName(it,{bad:1}),`Anions of ${M.n} use the Latin root: ${M.a} (${M.lat}).`]);
+ if(c.L.length>1)w.push([itemName(it,{rev:1}),'Ligands go in alphabetical order by ligand name, ignoring di-, tri-, bis-…']);
+ if(c.L.some(([k])=>LIG[k].raw&&['NH3','H2O','Cl','CN','F','OH','NO2','ox','Br','I'].includes(k)))w.push([itemName(it,{raw:1}),'Inside a complex, NH₃ is "ammine", H₂O is "aqua", and negative ligands end in -o (chloro, cyano, oxalato).']);
+ if(c.L.some(([k,n])=>LIG[k].cx&&n>1))w.push([itemName(it,{simplePre:1}),'For a ligand whose name already has a number in it (ethylenediamine), use bis-, tris- and parentheses.']);
+ if(it.ctr&&it.ctr.n>1)w.push([itemName(it,{ctrPre:1}),'Counter ions get no number prefix: the charges already tell you how many.']);
+ if(c.ox>0)w.push([itemName(it,{ox:c.ox+1}),`Check the oxidation state: ${oxWork(it).replace(/<[^>]+>/g,'')}`]);
+ if(c.ox>1)w.push([itemName(it,{ox:c.ox-1}),`Check the oxidation state: ${oxWork(it).replace(/<[^>]+>/g,'')}`]);
+ const [k0,n0]=c.L[0];if(n0<6&&!LIG[k0].cx)w.push([itemName(it,{cnt:{[k0]:n0+1}}),`Count the ${LIG[k0].f} ligands again: there ${n0>1?'are':'is'} ${n0}.`]);
+ return shuf(w)}
+function formulaWrongs(it){const c=it.c,q=charge(c),w=[];
+ if(!it.ctr&&q!==c.ox)w.push([itemF(it,{q:c.ox}),`The charge of the complex is the metal's charge plus the ligand charges: ${sgn(c.ox)} + (${sgn(q-c.ox)}) = ${sgn(q)}.`]);
+ if(!it.ctr&&q!==-c.ox&&q!==0&&-q!==c.ox)w.push([itemF(it,{q:-q}),`Wrong sign: ${sgn(c.ox)} + (${sgn(q-c.ox)}) = ${sgn(q)}.`]);
+ if(it.ctr){const T=CTR[it.ctr.k];for(const n of [it.ctr.n+1,it.ctr.n-1,1])if(n>=1&&n!==it.ctr.n)w.push([itemF(it,{ctrN:n}),`The counter ions must cancel the complex's charge (${sgn(q)}): that takes ${it.ctr.n} ${T.ion}.`])}
+ for(const [k,n] of c.L)for(const d of [1,-1]){const m=n+d;if(m>=1&&m<=6&&!(LIG[k].cx&&m>3))w.push([itemF(it,{cnt:{[k]:m},q:it.ctr?undefined:q}),`${nm1(ligName(k,n,{}))} means ${n} ${LIG[k].f}.`])}
+ return shuf(w)}
+const GEN={
+ name(sub){const it=pick(ITEMS),toName=sub?sub==='toName':Math.random()<.55;
+  const base={topic:'Naming complexes',sec:'19.2',video:'roman',hint:`Find the metal's oxidation state first (ligand charges + metal = charge of the complex). Then: ligands in ABC order with di-/tri- prefixes, metal last, -ate only for a negative complex, Roman numeral for the oxidation state.`,why:nameWhy(it)};
+  if(toName)return mc(Object.assign(base,{prompt:`Name this compound:`,html:`<div class="big">${F(it)}</div>`}),it.name,nameWrongs(it));
+  return mc(Object.assign(base,{prompt:`Which formula matches <b>${it.name}</b>?`,hint:'Prefixes give the counts (di 2, tri 3, tetra 4, penta 5, hexa 6; bis 2, tris 3). The Roman numeral is the metal\'s charge: add the ligand charges to get the complex\'s charge.'}),F(it),formulaWrongs(it))},
+ count(sub){const kind=sub||pick(['cn','cn','ox','ox','d','d','config','charge','agcl','ions']);
+  if(kind==='cn'){const it=pick(Math.random()<.4?ITEMS.filter(x=>x.c.L.some(([k])=>LIG[k].dent>1)):ITEMS),c=it.c,cn=cnum(c),nl=nlig(c);
+   const parts=c.L.map(([k,n])=>`${n} ${LIG[k].f} × ${LIG[k].dent} = ${n*LIG[k].dent}`).join(', ');
+   return mc({topic:'Coordination number',sec:'19.2',prompt:`What is the coordination number of the metal in <b>${F(it)}</b>?`,hint:'Count the donor atoms bonded to the metal (inside the brackets only). en and ox each bond through 2 atoms; EDTA through 6.',
+    why:`Coordination number = number of donor atoms bonded to ${c.m}: ${parts}. Total = <b>${cn}</b> (${GEOM[c.geom]}).${it.ctr?' Counter ions outside the brackets are not bonded to the metal.':''}`},String(cn),
+    [[String(nl),nl!==cn?`That counts ligands. Each ${c.L.filter(([k])=>LIG[k].dent>1).map(([k])=>LIG[k].f).join(', ')} bonds through ${c.L.filter(([k])=>LIG[k].dent>1).map(([k])=>LIG[k].dent).join('/')} atoms, so count donor atoms.`:''],
+     it.ctr?[String(cn+it.ctr.n),'Counter ions sit outside the brackets: they are not bonded to the metal.']:[null],
+     ...[2,4,6,8,3,5].map(x=>[String(x),`Count again: ${parts}.`])])}
+  if(kind==='ox'){const it=pick(ITEMS),c=it.c,q=charge(c);
+   return mc({topic:'Oxidation state of the metal',sec:'19.2',video:'roman',prompt:`What is the oxidation state of ${c.m} in <b>${F(it)}</b>?`,hint:`${it.ctr?'First use the counter ions to find the charge of the complex ion. ':''}Then: metal + (sum of ligand charges) = charge of the complex. NH₃, H₂O, CO and en are neutral; Cl⁻, CN⁻, OH⁻ are −1; ox is −2; EDTA is −4.`,why:oxWork(it)},sgn(c.ox),
+    [[sgn(q),q!==c.ox?`${sgn(q)} is the charge of the whole complex ion. Subtract the ligand charges to get the metal's charge.`:''],[sgn(-q),'Watch the signs: the ligands carry the negative charge, the metal ion is positive (or zero).'],
+     ...[1,-1,2,-2,3].map(x=>[c.ox+x>=0&&c.ox+x<=8?sgn(c.ox+x):null,`Check: ${oxWork(it).replace(/<[^>]+>/g,'')}`])])}
+  if(kind==='d'){const it=pick(ITEMS),c=it.c,d=dcount(c),M=MET[c.m];
+   return mc({topic:'d-electron count',sec:'19.1',video:'config',prompt:`How many d electrons does the metal ion have in <b>${F(it)}</b>?`,hint:`Find ${c.m}'s oxidation state, then d electrons = group number − oxidation state. (${c.m} is in group ${M.g}.)`,
+    why:`${oxWork(it)} ${c.m} is in group ${M.g}, so ${c.m}${c.ox?chg(c.ox):'(0)'} has ${M.g} − ${c.ox} = <b>d${supn(d)}</b>${isFirstRow(c)&&c.ox?` ([Ar] 3d${supn(d)}: the 4s electrons leave first)`:''}.`},'d'+supn(d),
+    [['d'+supn(M.g),c.ox?`d${supn(M.g)} is the neutral atom's count. Subtract the oxidation state (${sgn(c.ox)}).`:''],isFirstRow(c)&&c.ox>=2&&d-2>=0?['d'+supn(d-2),'That removes electrons from 3d first. Transition metals lose their 4s electrons first, then 3d.']:[null],
+     [M.g-charge(c)>=0&&M.g-charge(c)<=10?'d'+supn(M.g-charge(c)):null,M.g-charge(c)!==d?'You subtracted the charge of the whole complex. Use the metal\'s oxidation state instead.':''],...[1,2,-1,3,-2].map(x=>d+x>=0&&d+x<=10?['d'+supn(d+x),`Use group number − oxidation state: ${M.g} − ${c.ox} = ${d}.`]:[null])])}
+  if(kind==='config'){const c=pick(Object.values(CX).filter(c=>isFirstRow(c)&&c.ox>0)),M=MET[c.m],d=dcount(c),nd=M.g-M.s;
+   const sh=(s,dd)=>`[Ar] ${s?'4s'+supn(s)+' ':''}3d${supn(dd)}`,ion=c.m+chg(c.ox);
+   return mc({topic:'Ion electron configuration',sec:'19.1',video:'config',prompt:`What is the electron configuration of ${ion}, the metal ion in ${cf(c)}?`,hint:`Write neutral ${c.m} first (${sh(M.s,nd)}). Ions of transition metals lose their 4s electrons before 3d.`,
+    why:`Neutral ${c.m} is ${sh(M.s,nd)}. ${ion} loses ${c.ox} electron${c.ox>1?'s':''}: the 4s ones first. ${ion} = <b>${sh(0,d)}</b> (d${supn(d)}).`},sh(0,d),
+    [[nd-c.ox>=0?sh(M.s,nd-c.ox):null,'That takes the electrons from 3d. The 4s electrons (highest n) always leave first.'],[sh(M.s,nd),`That is neutral ${c.m}. The ion has ${c.ox} fewer electron${c.ox>1?'s':''}.`],
+     [d+1<=10?sh(0,d+1):null,`Count again: group ${M.g} − ${c.ox} = ${d} d electrons.`],[d-1>=0?sh(0,d-1):null,`Count again: group ${M.g} − ${c.ox} = ${d} d electrons.`],[sh(1,d-1>=0?d-1:0),'The ion keeps no 4s electrons.']])}
+  if(kind==='charge'){const c=pick(Object.values(CX).filter(c=>c.L.length===1)),[k,n]=c.L[0],q=charge(c),L=LIG[k],ion=c.m+(c.ox?chg(c.ox):'');
+   return mc({topic:'Charge of a complex ion',sec:'19.2',prompt:`${c.ox?'A '+ion+' ion':'A neutral '+c.m+' atom'} bonds to ${n} ${L.show} ligand${n>1?'s':''}. What is the charge of the complex ion?`,hint:'Charge of the complex = metal\'s charge + (number of ligands × ligand charge).',
+    why:`${sgn(c.ox)} + ${n}(${sgn(L.q)}) = <b>${sgn(q)}</b>, so the complex is ${cf(c)}.`},sgn(q),
+    [[sgn(c.ox),L.q?'That ignores the ligands\' charges. Each '+L.show+' adds '+sgn(L.q)+'.':''],[sgn(L.q*n),'That ignores the metal ion\'s own charge.'],[sgn(-q),'Watch the signs.'],...[1,-1,2,-2].map(x=>[sgn(q+x),`Add them: ${sgn(c.ox)} + ${n}(${sgn(L.q)}).`])])}
+  if(kind==='agcl'){const it=pick(ITEMS.filter(x=>x.ctr&&x.ctr.k==='Cl')),c=it.c,inner=(c.L.find(([k])=>k==='Cl')||[0,0])[1],nc=it.ctr.n;
+   return mc({topic:'Werner\'s chloride test',sec:'19.2',video:'ions',prompt:`1 mol of <b>${F(it)}</b> is dissolved in water and treated with excess AgNO₃. How many moles of AgCl precipitate?`,hint:'Only the Cl⁻ ions outside the brackets are free in solution. Cl bonded to the metal (inside the brackets) stays put.',
+    why:`Outside the brackets there ${nc>1?'are':'is'} ${nc} Cl⁻ per formula unit, so <b>${nc} mol AgCl</b> form.${inner?` The ${inner} Cl inside the brackets ${inner>1?'are':'is'} bonded to ${c.m} and do${inner>1?'':'es'} not react with Ag⁺.`:''} Werner used this test to discover coordination compounds.`},String(nc),
+    [[inner?String(nc+inner):null,'That counts the Cl bonded to the metal too. Those stay in the coordination sphere.'],[inner?String(inner):null,'Those Cl are the bonded ones. Count the free Cl⁻ outside the brackets.'],...[1,2,3,0,4].map(x=>[String(x),`Count the Cl⁻ outside the brackets: ${nc}.`])])}
+  /* ions */const it=pick(ITEMS.filter(x=>x.ctr)),c=it.c,n=1+it.ctr.n,T=CTR[it.ctr.k],al=c.L.filter(([k])=>LIG[k].q).reduce((s,[,m])=>s+m,0);
+  return mc({topic:'Ions in solution',sec:'19.2',video:'ions',prompt:`How many ions form per formula unit when <b>${F(it)}</b> dissolves in water?`,hint:'The complex ion (everything in the brackets) stays together as ONE ion. Count it plus the counter ions.',
+   why:`It splits into 1 complex ion ${cf(c)} + ${it.ctr.n} ${T.ion} = <b>${n} ions</b>. The ligands stay bonded to the metal.`},String(n),
+   [[al?String(n+al):null,'The ligands stay bonded to the metal: the whole bracket is one ion.'],[String(it.ctr.n),'Don\'t forget the complex ion itself.'],['1','The counter ions separate from the complex ion.'],...[2,3,4,5].map(x=>[String(x),`1 complex ion + ${it.ctr.n} ${T.ion}.`])])},
+ ligand(sub){const kind=sub||pick(['dent','dent','chelate','iso','iso','iso','count','optical','concept','concept']);
+  if(kind==='dent'){const opts=[['monodentate (1 bond)',1],['bidentate (2 bonds)',2],['tetradentate (4 bonds)',4],['hexadentate (6 bonds)',6]];
+   const L=pick([['NH3'],['H2O'],['Cl'],['CN'],['CO'],['en'],['en'],['ox'],['ox'],['EDTA'],['EDTA'],['por']]),[k]=L;
+   const P=k==='por'?{show:'porphyrin (the ring in heme)',dent:4,don:'4 N'}:LIG[k],ans=opts.find(o=>o[1]===P.dent)[0];
+   return mc({topic:'Denticity',sec:'19.2',prompt:`How many bonds can one ${P.show} ligand form to a metal ion?`,hint:'Count the atoms in the ligand that have a lone pair AND can reach the metal at the same time.',
+    why:`${P.show} bonds through ${P.don} → <b>${ans}</b>.${P.dent>1?' A ligand that grabs the metal with 2 or more atoms is a chelating ligand (chele = claw).':''}`},ans,
+    opts.filter(o=>o[1]!==P.dent).map(o=>[o[0],`${P.show} bonds through ${P.don}, not ${o[1]}.`]))}
+  if(kind==='chelate'){const ch=pick(['en','ox','EDTA']),mono=shuf(['NH3','H2O','Cl','CN','CO','OH','F']).slice(0,3);
+   return mc({topic:'Chelating ligands',sec:'19.2',prompt:'Which ligand is a chelating (polydentate) ligand?',hint:'A chelating ligand has two or more donor atoms that bond to the same metal, forming a ring.',
+    why:`<b>${LIG[ch].show}</b> bonds through ${LIG[ch].don}, wrapping the metal like a claw. Chelates are extra stable (the chelate effect).`},LIG[ch].show,
+    mono.map(k=>[LIG[k].show,`${LIG[k].show} bonds through one atom (${LIG[k].don}): monodentate.`]))}
+  if(kind==='iso'){const t=pick(['oct2','oct2','oct3','oct3','sq2']);let geo,pos,A,B,P;
+   if(t==='sq2'){geo='sq';P=SQ;A=pick([['NH3','NH₃'],['H2O','H₂O']]);B=pick([['Cl','Cl'],['Br','Br']]);pos=shuf([0,1,2,3]).slice(0,2)}
+   else{geo='oct';P=OCT;A=pick([['NH3','NH₃'],['H2O','H₂O']]);B=pick([['Cl','Cl'],['Br','Br'],['F','F']]);pos=shuf([0,1,2,3,4,5]).slice(0,t==='oct2'?2:3)}
+   const labels=P.map((_,i)=>pos.includes(i)?B[1]:A[1]);let ans,wr,why,hint,frm;
+   const opp=pos.some((a,i)=>pos.some((b,j)=>j>i&&opposite(P[a],P[b])));
+   const met=geo==='sq'?['Pt','2']:pick([['Co','3'],['Cr','3']]);
+   if(t==='oct3'){frm=`[${met[0]}${A[1].length>2?'('+A[1]+')':A[1]}₃${B[1]}₃]`;ans=opp?'mer':'fac';wr=[[opp?'fac':'mer',opp?`Two ${B[1]} are opposite each other (180°) here, so this is mer.`:`No two ${B[1]} are opposite each other: all three are 90° apart on one face, so this is fac.`],['cis','Cis/trans names a pair. With three of each ligand, use fac (one face) or mer (around the middle).']];
+    hint=`Look for two ${B[1]} on opposite ends of a straight line through the metal. If there is one, it's mer; if all three ${B[1]} are next to each other on one face, it's fac.`;
+    why=opp?`Two ${B[1]} sit 180° apart, with the third between them: the three ${B[1]} run around a "meridian". This is <b>mer</b>.`:`All three ${B[1]} are 90° from each other, on one triangular face of the octahedron: <b>fac</b> (facial).`}
+   else{frm=geo==='sq'?`[Pt${A[1].length>2?'('+A[1]+')':A[1]}₂${B[1]}₂]`:`[${met[0]}${A[1].length>2?'('+A[1]+')':A[1]}₄${B[1]}₂]⁺`;ans=opp?'trans':'cis';
+    wr=[[opp?'cis':'trans',opp?`The two ${B[1]} are on opposite sides (180°): that's trans.`:`The two ${B[1]} are next to each other (90°), not opposite: that's cis.`],['fac','fac/mer is for three of the same ligand in an octahedron (MA₃B₃).']];
+    hint=`Find the two ${B[1]}. Next to each other (90°) = cis. Straight across the metal (180°) = trans.`;
+    why=opp?`The two ${B[1]} are 180° apart, on opposite sides of the metal: <b>trans</b>.`:`The two ${B[1]} are 90° apart, side by side: <b>cis</b>.${geo==='sq'&&!opp?' cis-[Pt(NH₃)₂Cl₂] is cisplatin, the cancer drug.':''}`}
+   return mc({topic:t==='oct3'?'fac and mer isomers':'cis and trans isomers',sec:'19.2',video:'cistrans',prompt:`This is one isomer of ${frm}. Which isomer is it?`,html:isoSVG(geo,labels,B[1],met[0]),hint,why,iso:{geo,pos}},ans,wr)}
+  if(kind==='count'){const c=pick(Object.values(CX).filter(c=>c.geo)),ans=String(c.geo);
+   const R={c1:'All six ligands are the same: only one arrangement.',c25:'Only one Cl: every position is the same, so there is just one arrangement.',c24:'MA₄B₂ octahedral: the two Cl can be cis (90°) or trans (180°).',c49:'MA₄B₂ octahedral: the two Cl can be cis (90°) or trans (180°).',
+    c53:'MA₃B₃ octahedral: fac (three Cl on one face) or mer (three Cl around the middle).',c18:'Square planar MA₂B₂: cis (cisplatin) or trans.',c54:'In a tetrahedron every corner is next to every other one, so two Cl are always 109.5° apart: one arrangement.',
+    c23:'Three en rings can only sit one way (no cis/trans), but the complex has a mirror image (optical isomers).',c29:'Three ox rings can only sit one way (no cis/trans), but the complex has a mirror image (optical isomers).',c36:'Three en rings can only sit one way (no cis/trans), but the complex has a mirror image (optical isomers).',
+    c34:'The two Cl can be cis or trans (and the cis form also has a mirror image).',c35:'en can only span two cis positions, so the two Cl must also be cis: one arrangement.'};
+   return mc({topic:'Counting geometric isomers',sec:'19.2',video:'cistrans',prompt:`How many geometric (cis/trans or fac/mer) isomers does ${cf(c)} have?`,hint:`It is ${GEOM[c.geom]}. Ask: can the different ligands be next to each other AND across from each other?`,why:`<b>${ans}</b>. ${R[c.id]}`},ans,
+    ['1','2','3','4'].filter(x=>x!==ans).map(x=>[x,R[c.id]]))}
+  if(kind==='optical'){const OPT=[['[Co(en)₃]³⁺',1,'Three en rings make a propeller with a left- and right-handed form.'],['cis-[Co(en)₂Cl₂]⁺',1,'The cis form has no mirror plane: its mirror image does not overlap it.'],['[Fe(ox)₃]³⁻',1,'Three ox rings make a propeller with a left- and right-handed form.'],['[Ni(en)₃]²⁺',1,'Three en rings make a propeller with left- and right-handed forms.'],
+     ['trans-[Co(en)₂Cl₂]⁺',0,'trans-[Co(en)₂Cl₂]⁺ has a mirror plane (the plane of the two en rings), so its mirror image is the same.'],['[Co(NH₃)₆]³⁺',0,'Six identical ligands: lots of mirror planes.'],['cis-[Co(NH₃)₄Cl₂]⁺',0,'cis-[Co(NH₃)₄Cl₂]⁺ has a mirror plane through Co and both Cl.'],
+     ['trans-[Co(NH₃)₄Cl₂]⁺',0,'trans-[Co(NH₃)₄Cl₂]⁺ has several mirror planes.'],['cis-[Pt(NH₃)₂Cl₂]',0,'Square planar complexes are flat: the plane of the molecule is a mirror plane.'],['[Pt(en)Cl₂]',0,'Square planar and flat: the molecular plane is a mirror plane.'],['[Zn(NH₃)₂Cl₂]',0,'A tetrahedron with only two kinds of ligands has a mirror plane through Zn and both Cl.']];
+   const y=pick(OPT.filter(o=>o[1])),n3=shuf(OPT.filter(o=>!o[1])).slice(0,3);
+   return mc({topic:'Optical isomers',sec:'19.2',video:'chiral',prompt:'Which complex has optical isomers (a non-superimposable mirror image)?',hint:'Look for chelate rings arranged like a propeller (M(AA)₃ or cis-M(AA)₂B₂). Flat (square planar) complexes and ones with a mirror plane are never chiral.',
+    why:`<b>${y[0]}</b>: ${y[2]} The two mirror-image forms are enantiomers; they rotate plane-polarized light in opposite directions.`},y[0],n3.map(o=>[o[0],o[2]]))}
+  const CQ=[['What lets a molecule or ion act as a ligand?','It has a lone pair to donate to the metal (a Lewis base).',[['It has an empty orbital to accept electrons.','That describes the metal ion, the Lewis acid.'],['It must have a negative charge.','NH₃, H₂O and CO are neutral ligands.'],['It must contain a metal atom.','Ligands are nonmetal molecules or ions that donate electron pairs.']],'Think Lewis acids and bases: who donates the electron pair?','A ligand donates a lone pair to form a coordinate covalent bond: <b>a Lewis base</b>. The metal accepts it (Lewis acid).'],
+   ['In a complex ion, the metal ion acts as a…','Lewis acid (electron-pair acceptor)',[['Lewis base (electron-pair donor)','The ligands donate the electron pairs; the metal accepts them.'],['Brønsted acid (H⁺ donor)','No H⁺ moves when a ligand bonds to a metal.'],['reducing agent','No electrons are transferred; a pair is shared.']],'Which side gives the electron pair, and which side takes it?','Ligands donate electron pairs into empty metal orbitals, so the metal is a <b>Lewis acid</b>.'],
+   ['Why is [Ni(en)₃]²⁺ more stable than [Ni(NH₃)₆]²⁺, even though both bond through six N atoms?','Chelate effect: 3 en replace 6 NH₃, freeing more molecules (entropy increases).',[['en has a negative charge.','en is neutral, just like NH₃.'],['en makes a tetrahedral complex.','Three en give six donor atoms: octahedral.'],['NH₃ has no lone pair.','NH₃ bonds through its N lone pair.']],'Count how many molecules are freed when en replaces NH₃.','[Ni(NH₃)₆]²⁺ + 3 en → [Ni(en)₃]²⁺ + 6 NH₃: 4 particles become 7, so entropy rises. This is the <b>chelate effect</b>.'],
+   ['EDTA is used to treat lead poisoning because it…','wraps Pb²⁺ with six donor atoms in a stable chelate that the body excretes.',[['reduces Pb²⁺ to lead metal.','EDTA does not transfer electrons.'],['makes lead precipitate as a solid in the blood.','A solid in the blood would be dangerous; the chelate stays dissolved.'],['is a monodentate ligand that blocks lead.','EDTA is hexadentate: 2 N + 4 O.']],'How many donor atoms does EDTA have, and what does that do to the complex?','EDTA⁴⁻ is <b>hexadentate</b>: it grabs Pb²⁺ with 6 atoms in a very stable, water-soluble chelate that is excreted.'],
+   ['Carbon monoxide is poisonous because it…','binds to the Fe²⁺ in hemoglobin more strongly than O₂ does.',[['oxidizes Fe²⁺ in hemoglobin to Fe³⁺.','CO blocks the O₂ site; it does not oxidize iron.'],['is a bidentate chelating ligand.','CO is monodentate (bonds through C).'],['breaks the porphyrin ring apart.','The ring stays intact; CO just takes O₂\'s spot.']],'CO is a very strong-field ligand. What spot on hemoglobin could it take?','CO bonds to heme Fe²⁺ about 200 times more strongly than O₂, so <b>hemoglobin cannot carry O₂</b>.'],
+   ['Cisplatin, a cancer drug, is which isomer of [Pt(NH₃)₂Cl₂]?','cis: the two Cl are next to each other (90°).',[['trans: the two Cl are across from each other.','The trans isomer is not an effective drug.'],['fac: three Cl on one face.','fac/mer is for octahedral MA₃B₃.'],['one of two mirror-image (optical) isomers','Square planar [Pt(NH₃)₂Cl₂] is flat, so it has no optical isomers.']],'The name of the drug gives it away.','<b>cis</b>-[Pt(NH₃)₂Cl₂]: both Cl on the same side, so both can be replaced by N atoms of DNA.'],
+   ['Why does tetrahedral [Zn(NH₃)₂Cl₂] have no cis/trans isomers?','Every corner of a tetrahedron is next to every other corner.',[['Zn²⁺ is d¹⁰.','d¹⁰ explains why it is colorless, not its isomers.'],['Tetrahedral complexes are flat.','A tetrahedron is 3-D; square planar is flat.'],['NH₃ and Cl⁻ have the same charge.','NH₃ is neutral; Cl⁻ is −1.']],'In a tetrahedron, can two ligands be "across" from each other?','All four positions are 109.5° from each other, so two Cl are always the same distance apart: <b>only one arrangement</b>.'],
+   ['What do the two enantiomers (optical isomers) of [Co(en)₃]³⁺ differ in?','The direction they rotate plane-polarized light.',[['Their formulas.','Isomers always have the same formula.'],['Their coordination numbers.','Both are octahedral, CN = 6.'],['Which atoms are bonded to Co.','Same bonds; only the 3-D handedness differs.']],'Enantiomers are mirror images: same atoms, same bonds.','Enantiomers have identical formulas and bonds; they <b>rotate plane-polarized light in opposite directions</b> (and interact differently with other chiral molecules).']];
+  const [p,a,w,h,y]=pick(CQ);return mc({topic:'Ligand concepts',sec:'19.2',prompt:p,hint:h,why:y},a,w)},
+ split(sub){const kind=sub||pick(['fill','fill','fill','unp','spin','mag','series','compare','wheel','wheel','nm','calc','colorless','concept']);
+  const octOK=Object.values(CX).filter(c=>c.geom!=='lin');
+  if(kind==='fill'){let c,geom,d,spin,label,note,dWhy;
+   if(Math.random()<.7){c=pick(octOK);geom=c.geom;d=dcount(c);spin=spinUsed(c);label=cf(c);
+    note=geom==='oct'&&d>=4&&d<=7?spinWhy(c):geom==='tet'?'Tetrahedral: Δₜ is small, so it is always high spin.':geom==='sq'?'Square planar (d⁸ is typical): fill from the bottom, low spin.':'';
+    dWhy=`${oxWork({c,ctr:null}).replace(/<\/?b>/g,'')} ${c.m} is in group ${MET[c.m].g}, so ${c.m}${c.ox?chg(c.ox):'(0)'} has ${MET[c.m].g} − ${c.ox} = <b>${d} d electrons</b>.`}
+   else{geom='oct';d=rnd(4,7);spin=pick(['high','low']);label=`an octahedral d${supn(d)} ion with a ${spin==='low'?'strong':'weak'}-field ligand`;note=spin==='low'?'Strong field: Δₒ > pairing energy → low spin.':'Weak field: Δₒ < pairing energy → high spin.';dWhy=`A d${supn(d)} ion has <b>${d} d electrons</b>.`}
+   const key=fillKey(geom,d,spin),alt=geom==='oct'?fillKey(geom,d,spin==='high'?'low':'high'):null,u=unpOf(geom,key);
+   return {type:'split',topic:'Filling d-orbital diagrams',sec:'19.3',video:'hund',geom,d,key,alt:alt&&alt.join()!==key.join()?alt:null,
+    altWhy:`That is the ${spin==='high'?'low':'high'}-spin filling. ${note}`,prompt:`Fill in the d electrons for ${c?'<b>'+label+'</b>':label}.`,note,dWhy,
+    hint:`${c?`Find the d count: group ${MET[c.m].g} − oxidation state. `:''}${note} Put one electron in each box of a level before pairing (Hund's rule).`,
+    why:`${dWhy} ${note} Result: ${key.map((n,i)=>`${LEVELS[geom][i].lab||LEVELS[geom][i].orbs.map(o=>'d'+o).join('/')}: ${n}`).join(', ')} → <b>${u} unpaired electron${u===1?'':'s'}</b> (${u?'paramagnetic':'diamagnetic'}).`}}
+  if(kind==='unp'||kind==='mag'){const c=pick(octOK),d=dcount(c),spin=spinUsed(c),key=fillKey(c.geom,d,spin),u=unpOf(c.geom,key);
+   const sw=c.geom==='oct'&&d>=4&&d<=7?unpOf('oct',fillKey('oct',d,spin==='high'?'low':'high')):null;
+   const diag=`${c.m}${c.ox?chg(c.ox):'(0)'} is d${supn(d)}; ${GEOM[c.geom]}${c.geom==='oct'&&d>=4&&d<=7?', '+spin+' spin':''} → ${key.map((n,i)=>`${LEVELS[c.geom][i].lab||'level '+(i+1)}: ${n}`).join(', ')}.`;
+   const note=c.geom==='oct'&&d>=4&&d<=7?spinWhy(c):c.geom==='tet'?'Tetrahedral complexes are high spin (Δₜ is small).':c.geom==='sq'?'Square planar d⁸: all 8 electrons pair in the four lower orbitals.':'';
+   if(kind==='mag'){const pm=u>0,ans=pm?'paramagnetic (attracted to a magnet)':'diamagnetic (not attracted)';
+    return mc({topic:'Magnetism',sec:'19.3',video:'magnet',prompt:`Is ${cf(c)} paramagnetic or diamagnetic?`,hint:'Fill the d-orbital diagram. Any unpaired electron → paramagnetic. All paired → diamagnetic.',why:`${diag} ${note} ${u} unpaired → <b>${pm?'paramagnetic':'diamagnetic'}</b>.`},ans,
+     [[pm?'diamagnetic (not attracted)':'paramagnetic (attracted to a magnet)',pm?`It has ${u} unpaired electron${u>1?'s':''}, so it is pulled into a magnetic field.`:'All its d electrons are paired, so it is not attracted.'],['ferromagnetic (a permanent magnet)','Single complex ions are not permanent magnets; that is a property of solids like iron metal.']])}
+   return mc({topic:'Unpaired electrons',sec:'19.3',video:'hund',prompt:`How many unpaired electrons does ${cf(c)} have?`,hint:`Count d electrons (group − oxidation state), then fill the ${GEOM[c.geom]} diagram. ${c.geom==='oct'&&d>=4&&d<=7?'Decide high or low spin from the ligand.':''}`,why:`${diag} ${note} <b>${u} unpaired</b>.`},String(u),
+    [[sw!=null&&sw!==u?String(sw):null,`That is the ${spin==='high'?'low':'high'}-spin count. ${note}`],...[0,1,2,3,4,5].map(x=>[String(x),`Fill it again: ${diag}`])])}
+  if(kind==='spin'){const c=pick(Object.values(CX).filter(c=>c.geom==='oct'&&dcount(c)>=4&&dcount(c)<=7)),d=dcount(c),s=spinUsed(c),u=unpOf('oct',fillKey('oct',d,s));
+   return mc({topic:'High spin vs. low spin',sec:'19.3',prompt:`${cf(c)} is octahedral. Is it high spin or low spin?`,hint:'Strong-field ligands (CN⁻, NO₂⁻, en, CO) give a big Δₒ → low spin. Weak-field ligands (halides, H₂O, ox) → high spin. 4d/5d metals are always low spin.',
+    why:`${c.m}${chg(c.ox)} is d${supn(d)}. ${spinWhy(c)} → <b>${s} spin</b>, ${u} unpaired.`},s==='low'?'low spin':'high spin',
+    [[s==='low'?'high spin':'low spin',spinWhy(c)],['neither: it has no d electrons to arrange',`${c.m}${chg(c.ox)} has ${d} d electrons.`]])}
+  if(kind==='series'){const ks=shuf(SERIES.slice()).slice(0,4),best=ks.reduce((a,b)=>SERIES.indexOf(b)>SERIES.indexOf(a)?b:a),weak=pick([0,1])===0;
+   const tgt=weak?ks.reduce((a,b)=>SERIES.indexOf(b)<SERIES.indexOf(a)?b:a):best,ser='I⁻ < Br⁻ < Cl⁻ < F⁻ < H₂O < C₂O₄²⁻ < NH₃ < en < NO₂⁻ < CN⁻';
+   return mc({topic:'Spectrochemical series',sec:'19.3',prompt:`With the same metal ion, which ligand gives the ${weak?'smallest':'largest'} crystal field splitting (Δₒ)?`,hint:'Use the spectrochemical series: halides are weak field, CN⁻ is strong field.',
+    why:`Spectrochemical series (weak → strong): ${ser}. Of these, <b>${LIG[tgt].show}</b> is the ${weak?'weakest':'strongest'}.`},LIG[tgt].show,
+    ks.filter(k=>k!==tgt).map(k=>[LIG[k].show,`${LIG[k].show} is ${SERIES.indexOf(k)>SERIES.indexOf(tgt)?'stronger':'weaker'} than ${LIG[tgt].show} in the series: ${ser}.`]))}
+  if(kind==='compare'){const groups={};Object.values(CX).forEach(c=>{if(c.geom==='oct'&&c.L.length===1&&SERIES.includes(c.L[0][0])){const g=c.m+c.ox;(groups[g]=groups[g]||[]).push(c)}});
+   const byOx={};Object.values(CX).forEach(c=>{if(c.geom==='oct'&&c.L.length===1){const g=c.m+c.L[0][0];(byOx[g]=byOx[g]||[]).push(c)}});
+   const useOx=Math.random()<.3,pools=Object.values(useOx?byOx:groups).filter(a=>a.length>1&&(!useOx||a[0].ox!==a[1].ox)),pair=shuf(pick(pools)).slice(0,2);
+   const [a,b]=pair,big=useOx?(a.ox>b.ox?a:b):(SERIES.indexOf(a.L[0][0])>SERIES.indexOf(b.L[0][0])?a:b),sm=big===a?b:a,asks=pick(['short','big']);
+   const reason=useOx?`Same ligand, but ${big.m}${chg(big.ox)} has the higher charge: it pulls the ligands closer, so Δₒ is larger.`:`Same metal ion; ${LIG[big.L[0][0]].show} is a stronger-field ligand than ${LIG[sm.L[0][0]].show}, so Δₒ is larger.`;
+   return mc({topic:'Δ and wavelength',sec:'19.3',video:'light',prompt:asks==='short'?'Which complex absorbs light of the shorter wavelength?':'Which complex has the larger crystal field splitting, Δₒ?',hint:'Bigger Δₒ comes from stronger-field ligands or a higher metal charge. Bigger Δ = higher-energy light = shorter wavelength (E = hc/λ).',
+    why:`${reason} ${asks==='short'?'Larger Δₒ means it absorbs higher-energy light, which has a shorter wavelength: ':''}<b>${cf(big)}</b>.`},cf(big),
+    [[cf(sm),`${reason} So ${cf(sm)} has the smaller Δₒ${asks==='short'?' and absorbs longer wavelengths':''}.`],['They are the same: same geometry, same Δₒ.',reason]])}
+  if(kind==='wheel'){const real=Math.random()<.3?pick(Object.values(CX).filter(c=>c.seen)):null,dir=real?'seen2abs':pick(['abs2seen','seen2abs']),col=real?real.seen:pick(COLORS),ans=comp(col),absorbed=dir==='abs2seen'?col:ans,seen=dir==='abs2seen'?ans:col;
+   const wn=COLORS.filter(k=>k!==ans).map(k=>[k,k===col?(dir==='abs2seen'?'The absorbed color is removed from the light; you see what is left: the color across the wheel.':'You see the light that is NOT absorbed. It is absorbing the color opposite the one you see.'):`${k} is not across the wheel from ${col}. Opposite pairs: red–green, orange–blue, yellow–violet.`]);
+   const q=mc({topic:'Color wheel',sec:'19.3',video:'light',prompt:real?`A solution of ${cf(real)} looks <b>${col}</b>. Which color of light does it absorb most?`:dir==='abs2seen'?`A complex absorbs <b>${col}</b> light. What color does its solution appear?`:`A complex's solution appears <b>${col}</b>. Which color of light does it absorb?`,
+    html:wheelSVG(),hint:'Complementary colors sit straight across the color wheel. A solution shows the color opposite the one it absorbs.',why:`${nm1(absorbed)} and ${seen} are complementary (across the wheel). It absorbs <b>${absorbed}</b> and transmits the rest, so we see <b>${seen}</b>.`,after:wheelSVG(absorbed,seen),wheel:1},ans,wn);
+   q.options=COLORS.slice();q.whyNot=Object.fromEntries(wn);return q}
+  if(kind==='nm'){const abs=pick(COLORS),[lo,hi]=NM[abs];let nm;do nm=rnd(lo+4,hi-4);while(nm%10===0);const ans=comp(abs);
+   const q=mc({topic:'Wavelength and color',sec:'19.3',video:'light',prompt:`A complex absorbs light most strongly at <b>${nm} nm</b>. What color is its solution?`,html:specSVG(nm)+wheelSVG(),hint:'First find the color of the absorbed light on the spectrum bar, then go straight across the color wheel.',
+    why:`${nm} nm is <b>${abs}</b> light (${lo}–${hi} nm). The solution shows the complementary color: <b>${ans}</b>.`,after:wheelSVG(abs,ans),wheel:1},ans,[]);
+   q.options=COLORS.slice();q.whyNot=Object.fromEntries(COLORS.filter(k=>k!==ans).map(k=>[k,k===abs?`${nm} nm is ${abs} light: that color is absorbed, so you see its opposite.`:`${nm} nm is ${abs}; the color across from ${abs} is ${ans}.`]));return q}
+  if(kind==='calc'){if(Math.random()<.6){let nm;do nm=rnd(405,695);while(nm%10===0);const E=kJfromNm(nm);
+    return {type:'num',topic:'Δ from wavelength',sec:'19.3',video:'light',prompt:`An octahedral complex absorbs most strongly at ${nm} nm. What is Δₒ in kJ/mol?`,answer:E,sf:3,tol:0.006,unit:'kJ/mol',
+     hint:'E (one photon) = hc/λ with λ in meters. Then × 6.022×10²³ per mole, ÷ 1000 for kJ.',why:`E = hc/λ = (6.626×10⁻³⁴ J·s)(2.998×10⁸ m/s) ÷ (${nm}×10⁻⁹ m) = ${fmt(E*1000/NA,4)} J per photon. × 6.022×10²³ /mol ÷ 1000 = <b>${fmt(E,3)} kJ/mol</b>.`}}
+   let kj;do kj=rnd(172,295);while(kj%10===0);const nm=nmFromkJ(kj);
+   return {type:'num',topic:'Wavelength from Δ',sec:'19.3',video:'light',prompt:`A complex has Δₒ = ${kj} kJ/mol. What wavelength of light (in nm) does it absorb?`,answer:nm,sf:3,tol:0.006,unit:'nm',
+    hint:'Per photon: E = Δₒ × 1000 ÷ 6.022×10²³ (J). Then λ = hc/E, and change meters to nm (× 10⁹).',why:`E per photon = ${kj}×10³ J/mol ÷ 6.022×10²³ = ${fmt(kj*1000/NA,4)} J. λ = hc/E = <b>${fmt(nm,3)} nm</b> (${colorAt(nm)} light, so the solution looks ${comp(colorAt(nm))}).`}}
+  if(kind==='colorless'){const cl=pick(Object.values(CX).filter(c=>dcount(c)===10&&c.ox>0)),col=shuf(Object.values(CX).filter(c=>isFirstRow(c)&&c.unp!==5&&dcount(c)>0&&dcount(c)<10&&c.ox>0&&c.m!==cl.m)).slice(0,3);
+   return mc({topic:'Why some complexes are colorless',sec:'19.3',prompt:'Which complex ion is colorless?',hint:'Color comes from an electron jumping from a lower d level to an empty spot in a higher d level. Which ion has no room to jump?',
+    why:`${cl.m}${chg(cl.ox)} is <b>d¹⁰</b>: every d orbital is full, so no d→d jump can absorb visible light. ${cf(cl)} is colorless.`},cf(cl),
+    col.map(c=>[cf(c),`${c.m}${chg(c.ox)} is d${supn(dcount(c))}: it has room for a d→d jump, so it absorbs visible light and is colored.`]))}
+  const CQ=[['In an octahedral complex, which d orbitals are raised to higher energy (e<sub>g</sub>)?','d(z²) and d(x²−y²)',[['d(xy), d(xz) and d(yz)','Those point between the ligands, so they end up lower (t₂g).'],['all five equally','All five rise together only in a perfectly spherical field; in an octahedral field they split.'],['only d(xy)','d(xy) points between the ligands on the x and y axes.']],'Which orbitals point straight at the six ligands on the x, y and z axes?','The ligands sit on the axes. <b>d(z²) and d(x²−y²)</b> point right at them and are repelled most (e<sub>g</sub>).'],
+   ['Why are tetrahedral complexes almost always high spin?','Δₜ is small (about 4/9 of Δₒ), smaller than the pairing energy.',[['They have no d electrons.','Many have d electrons, e.g. [CoCl₄]²⁻ is d⁷.'],['Their ligands are always strong field.','Ligand strength is not the reason; geometry is.'],['Tetrahedral complexes cannot have paired electrons.','They can, once a level is half-filled.']],'Only 4 ligands, and none point straight at a d orbital. What does that do to Δ?','With 4 ligands that miss the orbitals, <b>Δₜ ≈ 4/9 Δₒ</b>, almost always less than the pairing energy, so electrons spread out (high spin).'],
+   ['A complex is low spin when…','Δₒ is larger than the pairing energy, so electrons pair in t₂g first.',[['Δₒ is smaller than the pairing energy.','That gives high spin: it is cheaper to go up to e<sub>g</sub> than to pair.'],['the metal is d¹⁰.','A d¹⁰ ion has only one possible filling.'],['the complex is tetrahedral.','Tetrahedral complexes are almost always high spin.']],'Compare two energy costs: jumping up Δₒ or pairing up (P).','If Δₒ > P, it costs less to pair in t₂g than to climb to e<sub>g</sub>: <b>low spin</b>.'],
+   ['A strong-field ligand like CN⁻ makes a complex…','absorb shorter-wavelength (higher-energy) light',[['absorb longer-wavelength light','Bigger Δ needs more energy, which is shorter wavelength.'],['colorless','Strong-field complexes are usually colored.'],['high spin','Strong field means large Δₒ, which favors low spin.']],'Strong field → big Δ. E = hc/λ.','Strong-field ligands make <b>Δₒ large</b>, so the complex absorbs higher-energy, shorter-wavelength light (and tends to be low spin).']];
+  const [p,a,w,h,y]=pick(CQ);return mc({topic:'Crystal field ideas',sec:'19.3',prompt:p,hint:h,why:y},a,w)}};
+/* pictures (SVG strings, no DOM) */
+function isoSVG(geo,labels,B,M){M=M||'M';const XY=geo==='sq'?[[40,110],[200,110],[120,30],[120,190]]:[[120,26],[120,194],[34,110],[206,110],[72,158],[168,62]];
+ const bond=(i,[x,y])=>geo==='oct'&&i===4?`<path d="M120 110 L${x-7} ${y-3} L${x+3} ${y+7}Z" fill="#5d6f7d"/>`:geo==='oct'&&i===5?`<line x1="120" y1="110" x2="${x}" y2="${y}" stroke="#5d6f7d" stroke-width="3" stroke-dasharray="5 4"/>`:`<line x1="120" y1="110" x2="${x}" y2="${y}" stroke="#5d6f7d" stroke-width="4"/>`;
+ const ball=(l,[x,y])=>{const b=l===B;return `<circle cx="${x}" cy="${y}" r="${b?19:21}" fill="${b?'#5cbf6a':'#e6f2ff'}" stroke="${b?'#2f8a3e':'#6fa3d6'}" stroke-width="2.5"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="${l.length>2?15:17}" font-weight="800" fill="#22313b">${l}</text>`};
+ return `<svg viewBox="0 0 240 220" width="240" role="img" aria-label="${geo==='sq'?'square planar':'octahedral'} complex">${XY.map((p,i)=>bond(i,p)).join('')}<circle cx="120" cy="110" r="17" fill="#8a5cc7"/><text x="120" y="116" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">${M}</text>${XY.map((p,i)=>ball(labels[i],p)).join('')}</svg>`}
+function wheelSVG(a,s){const r=78,cx=110,cy=100,seg=COLORS.map((k,i)=>{const t0=(i*60-120)*Math.PI/180,t1=((i+1)*60-120)*Math.PI/180,tm=(t0+t1)/2,x0=cx+r*Math.cos(t0),y0=cy+r*Math.sin(t0),x1=cx+r*Math.cos(t1),y1=cy+r*Math.sin(t1);
+  const hl=k===a||k===s;return `<path d="M${cx} ${cy}L${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${HEX[k]}" stroke="#fff" stroke-width="${hl?5:2}" opacity="${a&&!hl?.35:1}"/><text x="${(cx+50*Math.cos(tm)).toFixed(1)}" y="${(cy+50*Math.sin(tm)+4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="900" fill="${k==='yellow'?'#5a4a00':'#fff'}">${k}</text>`}).join('');
+ const mid=k=>{const i=COLORS.indexOf(k),t=(i*60-90)*Math.PI/180;return [cx+30*Math.cos(t),cy+30*Math.sin(t)]};
+ const arrow=a&&s?(()=>{const [x0,y0]=mid(a),[x1,y1]=mid(s);return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#22313b" stroke-width="3" marker-end="url(#ah)"/>`})():'';
+ return `<svg viewBox="0 0 220 ${a?222:200}" width="220" role="img" aria-label="color wheel: red, orange, yellow, green, blue, violet"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#22313b"/></marker></defs>${seg}${arrow}${a?`<text x="110" y="214" text-anchor="middle" font-size="13" font-weight="800" fill="#22313b">absorbs ${a} → looks ${s}</text>`:''}</svg>`}
+function specSVG(nm){const x=v=>10+(v-400)*(280/300),stops=[[400,'#8a5cc7'],[450,'#3d7fd6'],[495,'#4fae5b'],[570,'#f2d33b'],[590,'#f39a2b'],[620,'#e5483f'],[700,'#b8262a']];
+ return `<svg viewBox="0 0 300 70" width="300" role="img" aria-label="visible spectrum, 400 to 700 nm"><defs><linearGradient id="sp">${stops.map(([v,c])=>`<stop offset="${((v-400)/300*100).toFixed(1)}%" stop-color="${c}"/>`).join('')}</linearGradient></defs><rect x="10" y="12" width="280" height="22" rx="5" fill="url(#sp)"/>${[400,450,495,570,590,620,700].map(v=>`<line x1="${x(v)}" y1="34" x2="${x(v)}" y2="${v===590?52:40}" stroke="#22313b"/><text x="${x(v)}" y="${v===590?63:50}" font-size="10" text-anchor="middle" fill="#22313b">${v}</text>`).join('')}${nm?`<path d="M${x(nm)} 10l-6-9h12z" fill="#22313b"/><line x1="${x(nm)}" y1="10" x2="${x(nm)}" y2="36" stroke="#22313b" stroke-width="2.5"/>`:''}<text x="290" y="63" font-size="10" text-anchor="end" fill="#5c6a75">nm</text></svg>`}
+/*CORE-END*/
+
+const COURSE_NOTE={};
+const REFERENCE=[
+ ['Charge bookkeeping','metal oxidation state + (sum of ligand charges) = charge of the complex. Counter ions outside [ ] balance it.'],
+ ['Common ligands','<table>'+['NH3','H2O','CO','Cl','CN','OH','NO2','en','ox','EDTA'].map(k=>`<tr><td><b>${LIG[k].show.split(' ')[0]}</b></td><td>${LIG[k].n}</td><td>${sgn(LIG[k].q)}</td><td>${LIG[k].dent} bond${LIG[k].dent>1?'s':''}</td></tr>`).join('')+'</table>'],
+ ['Naming steps','① cation before anion ② ligands A→Z (ignore prefixes) with di/tri/tetra/penta/hexa, or bis/tris for en ③ metal (+ -ate if the complex is negative: ferrate, cuprate, argentate, aurate) ④ Roman numeral = oxidation state. IUPAC 2005 also writes -ido (chlorido, cyanido).'],
+ ['d electrons','d count = group number − oxidation state. Transition metals lose 4s before 3d: Fe²⁺ = [Ar] 3d⁶.'],
+ ['Crystal field splitting','Octahedral: t₂g (3, low) and e<sub>g</sub> (2, high), gap Δₒ. Tetrahedral: e (2, low) and t₂ (3, high), Δₜ ≈ 4/9 Δₒ → high spin. Square planar d⁸: low spin, diamagnetic.'],
+ ['Spectrochemical series','I⁻ < Br⁻ < Cl⁻ < F⁻ < H₂O < C₂O₄²⁻ < NH₃ < en < NO₂⁻ < CN⁻ (weak → strong). Strong field → big Δ → low spin, absorbs shorter λ.'],
+ ['Color wheel','You see the color opposite the one absorbed: red ↔ green, orange ↔ blue, yellow ↔ violet. d⁰ and d¹⁰ ions are colorless.'],
+ ['Δ from λ','Δ = hc/λ × N<sub>A</sub>. h = 6.626×10⁻³⁴ J·s, c = 2.998×10⁸ m/s, N<sub>A</sub> = 6.022×10²³ /mol; 1 nm = 10⁻⁹ m.']];
+const TOUR_STEPS=[
+ ['#modes','Pick a mode: Name It, Count It, Ligand Lab, Split It, or a 10-question Skill Check with a study plan.'],
+ ['#qArea','Answer here. In Split It you tap the orbital boxes to place electrons (empty → ↑ → ↑↓).'],
+ ['.btnrow','Check your answer. 💡 Hint gives a clue; 👀 Show Answer reveals it (no point). Then tap Next question, or New Question ↻ at the top to skip.'],
+ ['#refPanel','Open the Reference for ligand names, naming steps, the spectrochemical series and the color wheel.'],
+ ['#videoPanel','Watch the matching Dr. Dan video, or read the OpenStax section.'],
+ ['#journey','Your XP, level and badges. Saved on this device.']];
+
+/* ============================ ENGINE ============================ */
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ui={};try{ui=JSON.parse(localStorage.getItem(GAME_KEY+'-ui')||'{}')}catch(e){}
+const saveUI=()=>{try{localStorage.setItem(GAME_KEY+'-ui',JSON.stringify(ui))}catch(e){}};
+const deep=new URLSearchParams(location.search).get('mode');
+const state={mode:MODES.some(m=>m.id===deep)?deep:MODES.some(m=>m.id===ui.mode)?ui.mode:MODES[0].id,course:'1B',q:null,sel:null,done:false,correct:0,streak:0,assist:0,quiz:null};
+const SUPS='⁰¹²³⁴⁵⁶⁷⁸⁹',CP=window.ChemParse||null;
+const parseNum=t=>CP?CP.parseValue(t):parseNumLocal(t),sfCount=s=>CP?CP.sfCount(s):sfCountLocal(s),fmt=(x,s=3)=>CP&&Number.isFinite(x)?CP.fmt(x,s):fmtLocal(x,s);
+function parseNumLocal(t){t=String(t).trim().replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]/g,c=>c==='⁻'?'-':c==='⁺'?'+':String(SUPS.indexOf(c))).replace(/\s+/g,'').replace(/[−–]/g,'-');
+ const m=t.match(/^([-+]?)((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:[xX×*·]10(?:\^|\*\*)?(?:\(([-+]?\d+)\)|([-+]?\d+))|[eE]([-+]?\d+))?$/);
+ if(!m)return NaN;return Number(m[1]+m[2].replace(/,/g,'')+'e'+(m[3]??m[4]??m[5]??0))}
+function sfCountLocal(s){let t=String(s).trim().replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]/g,c=>c==='⁻'?'-':c==='⁺'?'+':String(SUPS.indexOf(c))).replace(/[\s,]/g,'').replace(/(?:[xX×*·]10(?:\^|\*\*)?\(?[-+−]?\d+\)?|[eE][-+−]?\d+)$/,'').replace(/^[-+−–]/,'');
+ if(!/^\d*\.?\d*$/.test(t)||!/\d/.test(t))return 0;if(t.includes('.'))return Math.max(1,t.replace('.','').replace(/^0+/,'').length);return Math.max(1,t.replace(/^0+/,'').replace(/0+$/,'').length)}
+function fmtLocal(x,s=3){if(!Number.isFinite(x))return '—';if(x===0)return '0';const r=Number(x.toPrecision(s)),e=Math.floor(Math.log10(Math.abs(r))),fx=r.toFixed(Math.max(0,s-1-e));
+ if(e>=5||e<=-4||e>=s||(!fx.includes('.')&&fx.endsWith('0'))){const [mm,p]=r.toExponential(s-1).split('e');return mm+' × 10'+String(Number(p)).replace(/[0-9-]/g,c=>c==='-'?'⁻':SUPS[c])}return fx}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(window.ddParty&&ddParty.celebrate())return;const c=['#e5483f','#f39a2b','#f2d33b','#4fae5b','#3d7fd6','#8a5cc7'];for(let i=0;i<50;i++){const p=document.createElement('i');p.className='confetti';p.style.left=Math.random()*100+'vw';p.style.background=c[i%6];p.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(p);setTimeout(()=>p.remove(),3600)}}
+/* journey */
+const JK=GAME_KEY+'-journey',jBlank=()=>({xp:0,correct:0,best:0,modes:{},badges:{},quizBest:0});let J=jBlank();try{J=Object.assign(jBlank(),JSON.parse(localStorage.getItem(JK)||'{}'))}catch(e){}
+const BADGES=[['first','🌱 First Answer','Answer a question',j=>j.correct>=1],['ten','🔟 Ten Correct','10 on your own',j=>j.correct>=10],['fifty','🏅 Fifty Correct','50 on your own',j=>j.correct>=50],
+ ['s5','🔥 Hot Streak','5 in a row',j=>j.best>=5],['s10','⚡ On Fire','10 in a row',j=>j.best>=10],['namer','🏷️ Name Tag Pro','10 in Name It',j=>(j.modes.name||0)>=10],
+ ['split','🌈 Field Day Champ','10 in Split It',j=>(j.modes.split||0)>=10],['claw','🦀 Chelate Claw','10 in Ligand Lab',j=>(j.modes.ligand||0)>=10],
+ ['skill','🎯 Skill Check 8+','8 or more of 10',j=>j.quizBest>=8],['all','🧭 Explorer','Every practice mode',j=>MODES.filter(m=>m.id!=='quiz').every(m=>j.modes[m.id])]];
+function saveJ(){try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){}}
+function renderJ(){const l=Math.floor(J.xp/100)+1,i=J.xp%100;$('jChip').textContent=`Level ${l} • ${J.xp} XP`;$('lvl').textContent='Level '+l;$('xpFill').style.width=i+'%';$('xpTxt').textContent=i+' / 100 XP';
+ $('badges').innerHTML=BADGES.map(([id,t,d])=>`<div class="bdg ${J.badges[id]?'got':''}"><b>${t}</b>${d}</div>`).join('')}
+function badgeCheck(){BADGES.forEach(([id,t,,ok])=>{if(!J.badges[id]&&ok(J)){J.badges[id]=1;toast('Badge earned: '+t)}})}
+function award(assisted){const before=Math.floor(J.xp/100),m=state.mode==='quiz'?(state.q.from||'quiz'):state.mode;if(assisted)J.xp+=2;else{J.xp+=10+Math.min(state.streak,5)*2;J.correct++;J.best=Math.max(J.best,state.streak);J.modes[m]=(J.modes[m]||0)+1}
+ badgeCheck();if(Math.floor(J.xp/100)>before)toast('Level up!');saveJ();renderJ()}
+function stats(){[['nCorrect',state.correct],['nStreak',state.streak],['nAssist',state.assist]].forEach(([id,v])=>{const e=$(id);if(e.textContent!==String(v)){e.textContent=v;const p=e.parentElement;p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}})}
+function fb(k,h){$('fb').className='fb '+k;$('fb').innerHTML=h}
+function ddLog(ok,slip){try{const q=state.q;if(!q||q.ddLogged)return;q.ddLogged=1;if(!window.ddTrack)return;const m=MODES.find(x=>x.id===state.mode);
+ window.ddTrack({game:GAME_ID,course:state.course,mode:m?m.title:state.mode,topic:q.topic||(m?m.title:''),correct:!!ok,slip:ok?'':(slip||'other'),sec:Math.round((Date.now()-(state.t0||Date.now()))/1000)})}catch(e){}}
+function miss(slip,msg){if(!state.missed){state.missed=true;ddLog(false,slip)}state.streak=0;stats();fb('bad',msg)}
+function buildModes(){$('modes').innerHTML=MODES.map(m=>`<button type="button" class="mode ${m.id===state.mode?'on':''}" aria-pressed="${m.id===state.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}"><span class="ic">${m.icon}</span><b>${m.title}</b><small>${m.short}</small></button>`).join('');
+ $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.mode=state.mode;saveUI();state.quiz=null;buildModes();next();goTop()})}
+function goTop(){if(window.ddView){ddView.toQuestion($('practice'),{behavior:'auto'});if(!ddView.inCanvas())setTimeout(()=>ddView.toQuestion($('practice'),{behavior:'auto'}),250)}}
+/* Skill Check: 10 questions from the four practice modes, then a study plan */
+const QUIZ_PLAN=['name','name','count','count','count','ligand','ligand','split','split','split'];
+function startQuiz(){state.quiz={i:0,n:10,plan:shuf(QUIZ_PLAN.slice()),res:[]}}
+function makeQ(){if(state.mode!=='quiz')return GEN[state.mode]();if(!state.quiz)startQuiz();const from=state.quiz.plan[state.quiz.i],used=state.quiz.res.map(r=>r.topic);let q=GEN[from]();for(let k=0;k<30&&used.includes(q.topic);k++)q=GEN[from]();/* one question per topic */q.from=from;q.qi=state.quiz.i;return q}
+function next(){if(state.mode==='quiz'&&state.quiz&&state.quiz.i>=state.quiz.n)return results();
+ const q=makeQ();state.q=q;state.sel=null;state.done=false;state.missed=false;state.t0=Date.now();$('modeTitle').textContent=MODES.find(m=>m.id===state.mode).title;
+ $('hintBox').className='hintbox';fb('','');$('nextBottom').classList.add('hidden');
+ let h=(state.mode==='quiz'?`<span class="qnum">Question ${state.quiz.i+1} of ${state.quiz.n}</span>`:'')+`<p class="prompt">${q.prompt}</p>${q.html?`<div class="qbox">${q.html}</div>`:''}`;
+ if(q.type==='mc')h+=`<div class="options${q.wheel?' two':''}">${q.options.map((o,i)=>`<button type="button" class="opt" aria-pressed="false" data-k="${esc(o)}"><span class="L" aria-hidden="true">${i+1}</span>${q.wheel?`<span class="sw" style="background:${HEX[o]}"></span>`:''}${esc(o)}</button>`).join('')}</div>`;
+ else if(q.type==='split'){state.fill=q.key.map((_,i)=>LEVELS[q.geom][i].orbs.map(()=>0));h+=`<div class="split" id="split" role="group" aria-label="d-orbital diagram">${splitHTML(q)}</div><p class="tip" style="text-align:center">Tap a box: empty → ↑ → ↑↓ → empty. Electrons placed: <span class="ecount" id="eCount">0</span></p>`}
+ else h+=`<div class="numrow"><input id="numIn" class="num" inputmode="decimal" autocomplete="off" placeholder="Your answer"><span class="unit">${q.unit||''}</span></div><p class="tip">Scientific notation: type 6.02E23 or 6.02e-3.${q.sf?` Round to <b>${q.sf} significant figures</b>.`:''}</p>`;
+ $('qArea').innerHTML=h;['checkBtn','hintBtn','showBtn'].forEach(id=>{$(id).disabled=false;$(id).classList.remove('hidden')});
+ $('qArea').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(state.done)return;state.sel=b.dataset.k;$('qArea').querySelectorAll('.opt').forEach(x=>{x.classList.toggle('sel',x===b);x.setAttribute('aria-pressed',x===b);x.classList.remove('wrong')})});
+ if(q.type==='split')$('split').onclick=e=>{const b=e.target.closest('.orb');if(!b||state.done)return;const l=+b.dataset.l,o=+b.dataset.o;state.fill[l][o]=(state.fill[l][o]+1)%3;paintSplit()};
+ $('newBtn').textContent='New Question ↻';video();stats()}
+function splitHTML(q,lock){const lv=LEVELS[q.geom];let h='';for(let i=lv.length-1;i>=0;i--){
+  h+=`<div class="lvl"><span class="lab">${lv[i].lab||''}</span><div class="boxes">${lv[i].orbs.map((o,j)=>`<button type="button" class="orb" data-l="${i}" data-o="${j}" ${lock?'disabled':''} aria-label="d ${o} orbital"><span class="e"></span><small>d${o.replace(/(.+)/,'<sub>$1</sub>')}</small></button>`).join('')}</div></div>`;
+  if(i===1&&q.geom!=='sq')h+=`<div class="gap"><span></span><span>${q.geom==='oct'?'Δₒ':'Δₜ (small)'}</span></div>`}
+ return h}
+function paintSplit(){const f=state.fill;let n=0;$('split').querySelectorAll('.orb').forEach(b=>{const v=f[+b.dataset.l][+b.dataset.o];n+=v;b.querySelector('.e').textContent=v===2?'↑↓':v===1?'↑':'';b.setAttribute('aria-label',b.getAttribute('aria-label').replace(/:.*$/,'')+': '+(v===2?'2 electrons, paired':v===1?'1 electron':'empty'))});$('eCount').textContent=n}
+function keyFill(q){return q.key.map((n,i)=>{const z=LEVELS[q.geom][i].orbs.length;return LEVELS[q.geom][i].orbs.map((_,j)=>n>=z+j+1?2:n>j?1:0)})}
+function finish(revealed){state.done=true;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);const q=state.q;ddLog(!revealed&&!state.missed,revealed?'shown':'');
+ $('qArea').querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.dataset.k===q.answer)b.classList.add('right')});
+ if(q.type==='split'){state.fill=keyFill(q);paintSplit();$('split').querySelectorAll('.orb').forEach(b=>{b.disabled=true;b.classList.add('ok')})}
+ if($('numIn'))$('numIn').disabled=true;
+ const after=q.after?`<div class="after">${q.after}</div>`:'';
+ if(state.mode==='quiz'&&state.quiz&&q.qi===state.quiz.i){state.quiz.res.push({topic:q.topic,from:q.from,ok:!revealed&&!state.missed});state.quiz.i++}
+ if(revealed){state.assist++;state.streak=0;fb('good',`👀 ${q.type==='num'?`Answer: <b>${fmt(q.answer,q.sf||3)} ${q.unit||''}</b><br>`:''}${q.why}${after}<br><small>Assisted: no point this time. ${VIDEO_FOR[q.video]?'<button class="linkbtn" onclick="openVideo()">🎥 Review with Dr. Dan</button>':`<a href="${READ[q.sec][1]}" target="_blank" rel="noopener">📖 Read OpenStax ${q.sec}</a>`}</small>`);award(true)}
+ else{state.correct++;state.streak++;confetti();fb('good',(state.missed?'✅ Got it. ':'✅ Correct! ')+q.why+after);award(state.missed)}
+ stats();const last=state.mode==='quiz'&&state.quiz&&state.quiz.i>=state.quiz.n;
+ $('nextBottom').textContent=last?'See my results →':'Next question →';$('nextBottom').classList.remove('hidden');$('newBtn').textContent=last?'See results →':'New Question ↻'}
+function check(){if(state.done)return;const q=state.q;
+ if(q.type==='mc'){if(!state.sel)return fb('bad','Choose an answer first.');if(state.sel!==q.answer){$('qArea').querySelector(`.opt[data-k="${CSS.escape(state.sel)}"]`)?.classList.add('wrong');const pk=state.sel;state.sel=null;return miss('',(q.whyNot&&q.whyNot[pk]?'🔎 '+q.whyNot[pk]+'<br>':'🔎 Not quite. ')+'💡 '+q.hint)}return finish(false)}
+ if(q.type==='split'){const f=state.fill,tot=f.flat().reduce((a,b)=>a+b,0),lc=f.map(r=>r.reduce((a,b)=>a+b,0));
+  if(tot!==q.d)return miss('dcount',`🔎 You placed ${tot} electron${tot===1?'':'s'}. ${q.dWhy}`);
+  if(lc.join()===q.key.join()){const bad=f.some((r,i)=>r.filter(v=>v===2).length!==Math.max(0,lc[i]-r.length));if(bad)return miss('hund',"🔎 Right number in each level, but pair up only after every box in that level has one electron (Hund's rule).");return finish(false)}
+  if(q.alt&&lc.join()===q.alt.join())return miss('spin','🔎 '+q.altWhy);
+  return miss('',`🔎 Not quite. ${q.note?q.note+' ':''}Fill from the lowest level up, one per box before pairing.`)}
+ const raw=$('numIn').value,v=parseNum(raw);
+ if(isNaN(v))return fb('bad',CP?CP.notNumberMsg(raw,'2.45 or 6.02E23'):'Type a number, e.g. 239 or 2.39E2.');
+ const target=q.sf&&q.answer!==0?Number(q.answer.toPrecision(q.sf)):q.answer;
+ if(Math.abs(v-q.answer)>Math.max(Math.abs(q.answer)*(q.tol??0.01),q.abs??1e-9)&&Math.abs(v-target)>Math.abs(target)*1e-9){
+  const k=v/q.answer;return miss(Math.abs(k-1000)<20||Math.abs(k-0.001)<1e-5?'x1000':'',`🔎 Not quite.${Math.abs(k-1000)<20||Math.abs(k-1e-3)<1e-6?' Check your units: J vs kJ, or nm vs m.':Math.abs(k*NA-1)<0.05||Math.abs(k/NA-1)<0.05?' Did you use Avogadro\'s number (per photon vs. per mole)?':''} 💡 ${q.hint}`)}
+ if(q.sf&&q.answer!==0&&sfCount(raw)!==q.sf){if(!state.missed){state.missed=true;ddLog(false,'sigfigs')}return fb('bad',CP?CP.sfCloseMsg(raw,q.sf,esc(fmt(q.answer,q.sf))+(q.unit?" "+q.unit:"")):`✏️ Your math is right! Now round to <b>${q.sf} significant figures</b>.`)}
+ finish(false)}
+function results(){const z=state.quiz,s=z.res.filter(r=>r.ok).length;state.done=true;state.q=null;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).classList.add('hidden'));$('nextBottom').classList.add('hidden');$('hintBox').className='hintbox';fb('','');
+ const missed={};z.res.forEach(r=>{if(!r.ok)(missed[r.topic]=missed[r.topic]||{n:0,from:r.from}).n++});
+ const plan=Object.entries(missed).map(([t,v])=>`<li><b>${esc(t)}</b>${v.n>1?` (×${v.n})`:''}: practice in <button type="button" class="linkbtn" data-go="${v.from}">${MODES.find(m=>m.id===v.from).icon} ${MODES.find(m=>m.id===v.from).title}</button></li>`).join('');
+ $('qArea').innerHTML=`<div class="results"><p class="prompt">Skill Check done!</p><div class="score">${s} / ${z.n}</div><p>${s>=9?'Outstanding. You own this chapter.':s>=8?'Great work: ready for the exam.':s>=6?'Close! Practice the topics below.':'Good start. Work through the topics below, then try again.'}</p>
+  ${plan?`<p><b>Your study plan:</b></p><ul class="plan">${plan}</ul>`:'<p>No misses. 🎉</p>'}<button type="button" class="btn check" id="again">Start a new Skill Check</button></div>`;
+ $('qArea').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.go;ui.mode=state.mode;saveUI();state.quiz=null;buildModes();next();goTop()});
+ $('again').onclick=()=>{startQuiz();next();goTop()};$('newBtn').textContent='New Skill Check ↻';
+ if(s>J.quizBest){J.quizBest=s;badgeCheck();saveJ();renderJ()}
+ if(s>=8){if(window.ddParty&&ddParty.big)ddParty.big();confetti()}}
+function hint(){if(state.done||!state.q)return;$('hintBox').innerHTML='💡 '+state.q.hint+(VIDEO_FOR[state.q.video]?` <button class="linkbtn" onclick="openVideo()">🎥 Watch Dr. Dan explain it</button>`:` <a href="${READ[state.q.sec][1]}" target="_blank" rel="noopener">📖 OpenStax ${state.q.sec}</a>`);$('hintBox').className='hintbox on'}
+/* matched video, or the OpenStax section when Dr. Dan has no matching video */
+const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+function video(){const q=state.q;if(!q)return;const v=VIDEO_FOR[q.video],r=READ[q.sec];
+ $('vidCard').innerHTML=(v?`<small>🎯 Matched to this question</small><b>${esc(v[2])}</b><div class="tip">Starts at ${mmss(v[1])}</div>`:`<small>📖 No Dr. Dan video for this one yet</small>`)+`<div class="tip"><a href="${r[1]}" target="_blank" rel="noopener">Read OpenStax ${esc(r[0])}</a></div>`;
+ $('vwrap').classList.toggle('hidden',!v);const src=v?`https://www.youtube.com/embed/${v[0]}?start=${v[1]}&rel=0`:'';
+ $('player').dataset.want=src;if(v&&$('videoPanel').open&&$('player').src!==src)$('player').src=src}
+function openVideo(){$('videoPanel').open=true;if($('player').dataset.want)$('player').src=$('player').dataset.want;if(window.ddView)ddView.reveal($('videoPanel'),{block:'start'})}
+$('videoPanel').addEventListener('toggle',()=>{if($('videoPanel').open&&!$('player').src&&$('player').dataset.want)$('player').src=$('player').dataset.want});
+$('refBody').innerHTML=REFERENCE.map(([t,d])=>`<div class="refcard"><b>${t}</b><div>${d}</div></div>`).join('');
+function revealFb(){if(!window.ddView||!$('fb').innerHTML)return;const nb=$('nextBottom');ddView.reveal(nb.classList.contains('hidden')?$('fb'):nb,{keep:$('qArea').querySelector('.prompt')||$('practice')})}/* show Next too, so it is not hidden under a phone's browser bar */
+function checkShow(){check();revealFb()}
+$('checkBtn').onclick=checkShow;$('hintBtn').onclick=hint;
+$('showBtn').onclick=()=>{if(!state.done){finish(true);revealFb()}};
+$('newBtn').onclick=()=>{if(state.mode==='quiz'&&(!state.quiz||(state.quiz.i>=state.quiz.n&&!state.q)))startQuiz();next()};
+$('nextBottom').onclick=()=>{next();goTop();setTimeout(()=>{const f=$('qArea').querySelector('.opt,#numIn,.orb');if(f)f.focus({preventScroll:true})},300)};
+{let armed=0;$('resetBtn').onclick=()=>{if(!armed){$('resetBtn').textContent='Tap again to confirm';armed=setTimeout(()=>{armed=0;$('resetBtn').textContent='Reset progress'},4000);return}clearTimeout(armed);armed=0;J=jBlank();saveJ();$('resetBtn').textContent='Reset progress';renderJ()}}
+if(!matchMedia('(max-width:1000px)').matches){$('journey').open=true;$('videoPanel').open=true}
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target.tagName;
+ if(t==='INPUT'){if(e.key==='Enter'&&e.target.id==='numIn'){e.preventDefault();state.done?$('nextBottom').click():checkShow()}return}
+ if(t==='TEXTAREA'||t==='SELECT'||e.target.isContentEditable)return;
+ const bs=[...$('qArea').querySelectorAll('.opt')];if(/^[1-9]$/.test(e.key)&&bs[e.key-1]&&!bs[e.key-1].disabled){bs[e.key-1].click();return}
+ if(e.key==='Enter'&&!/^(BUTTON|SUMMARY|A)$/.test(t)){e.preventDefault();state.done?(state.q?$('nextBottom').click():null):checkShow()}});
+/* Self-audit: run audit() in the console (tools/check.js does much more) */
+function audit(n=200){const bad=[],note=m=>{if(bad.length<40)bad.push(m)};
+ for(const m of MODES){if(m.id==='quiz')continue;for(let i=0;i<n;i++){let q;try{q=GEN[m.id]()}catch(e){note(m.id+': throws '+e.message);break}
+   if(!q.prompt||!q.hint||!q.why)note(m.id+': missing prompt/hint/why');if(q.video&&!VIDEO_FOR[q.video])note(m.id+': unknown video '+q.video);if(!READ[q.sec])note(m.id+': no section');
+   if(q.type==='mc'){if(!q.options.includes(q.answer))note(m.id+': answer not in options ('+q.answer+')');if(new Set(q.options).size!==q.options.length)note(m.id+': duplicate options');if(q.options.length<2)note(m.id+': too few options');
+    q.options.forEach(o=>{if(o!==q.answer&&!(q.whyNot&&q.whyNot[o]))note(m.id+': no why-not for '+o)})}
+   else if(q.type==='num'){if(!Number.isFinite(q.answer))note(m.id+': non-finite answer');else if(q.sf){const sh=fmt(q.answer,q.sf);if(sfCount(sh)!==q.sf||Math.abs(parseNum(sh)-q.answer)>Math.abs(q.answer)*(q.tol??0.01))note(m.id+': displayed answer '+sh+' would not pass')}}
+   else if(q.type!=='split')note(m.id+': unknown type '+q.type)}}
+ return bad.length?bad:'OK · '+(MODES.length-1)+' modes × '+n+' questions'}
+buildModes();renderJ();if(state.mode==='quiz')startQuiz();next();
+if(window.ddTour)ddTour.init({id:'coordination',button:'#tourSlot',steps:TOUR_STEPS,isNew:()=>!J.xp&&!J.correct&&!deep});
+/* 📺 Present to class (present.js): ?present or Shift+P sends multiple-choice questions to the Final Boss Class Game */
+function cgpMake(n){const out=[],seen=new Set(),mc=MODES.filter(m=>m.id!=='quiz');
+ for(let k=0;k<n*25&&out.length<n;k++){const m=mc[k%mc.length];let q;try{q=GEN[m.id]()}catch(e){continue}if(!q||q.type!=='mc'||!Array.isArray(q.options))continue;
+  const wrong=q.options.filter(o=>o!==q.answer);if(wrong.length<3||seen.has(q.prompt+q.answer))continue;seen.add(q.prompt+q.answer);const w3=shuf(wrong).slice(0,3);
+  out.push({t:q.topic||m.title,q:q.prompt+(q.html?`<div>${q.html}</div>`:''),c:[q.answer,...w3],x:['',...w3.map(o=>(q.whyNot&&q.whyNot[o])||'')],h:q.hint,w:q.why})}
+ return out}
+addEventListener('DOMContentLoaded',()=>{if(window.CGPresent)CGPresent.init({src:GAME_NAME,icon:GAME_ICON,get course(){return state.course},make:cgpMake,hostIn:'#qArea'})});
+</script>
+</body></html>

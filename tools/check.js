@@ -1,0 +1,224 @@
+#!/usr/bin/env node
+/* Crystal Field Day! answer check.
+   Usage: ~/.local/node/bin/node tools/check.js [questionsPerKind]
+   Loads the CORE block of index.html (data + question makers) in Node, then re-derives every keyed answer with
+   independent code written here, not the game's own helpers:
+     · names, formulas, charges, coordination numbers, oxidation states and d counts from its own tables (atomic numbers)
+     · unpaired electrons from an energy model (orbital energies vs. pairing energy), electron by electron
+     · geometric isomers and chirality by brute force over the symmetry operations of the octahedron / square / tetrahedron
+     · colors, wavelengths and Δ from its own constants
+   and checks every generated question: answer among the options, no duplicate options, a why-not for every wrong
+   option, a hint and a why, a known video / OpenStax section. Exit code 1 on any failure. */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const core = html.slice(html.indexOf('/*CORE-START*/'), html.indexOf('/*CORE-END*/'));
+const settings = html.slice(html.indexOf('const READ='), html.indexOf('/*CORE-START*/'));
+const N = +process.argv[2] || 3000;
+
+/* fmt + sf counting from the shared chemparse.v2.js when the clone is next door, else a local copy */
+const sandbox = { console, Math, Number, String, Object, Array, Set, Map, JSON, isNaN, window: {} };
+const cpPath = path.join(ROOT, '..', 'games', 'brand', 'chemparse.v2.js');
+if (fs.existsSync(cpPath)) { vm.runInNewContext(fs.readFileSync(cpPath, 'utf8'), sandbox); }
+const CP = sandbox.window.ChemParse || sandbox.ChemParse;
+if (!CP) { console.error('chemparse.v2.js not found next to this repo (../games/brand)'); process.exit(1); }
+sandbox.fmt = (x, s = 3) => CP.fmt(x, s);
+vm.runInNewContext(settings + core + '\n;Object.assign(globalThis,{CX,LIG,MET,CTR,SALTS,ITEMS,GEN,LEVELS,SERIES,COLORS,NM,READ,VIDEO_FOR,OCT,SQ,itemF,ionF,isoSVG,fillKey,spinUsed,kJfromNm,nmFromkJ});', sandbox);
+const G = sandbox;
+
+let fails = 0, checks = 0; const seenFail = new Set();
+function ok(cond, msg) { checks++; if (!cond) { fails++; if (!seenFail.has(msg) && seenFail.size < 60) { seenFail.add(msg); console.log('FAIL  ' + msg); } } }
+
+/* ---------------- independent tables ---------------- */
+const Z = { Ti: 22, V: 23, Cr: 24, Mn: 25, Fe: 26, Co: 27, Ni: 28, Cu: 29, Zn: 30, Pd: 46, Ag: 47, Pt: 78, Au: 79 };
+const dOf = (m, ox) => (Z[m] < 37 ? Z[m] - 18 : Z[m] < 55 ? Z[m] - 36 : Z[m] - 68) - ox;   /* valence electrons beyond the noble-gas (+4f) core, all counted as d in the ion */
+const L2 = {   /* charge, donor atoms, root name, everyday name */
+  NH3: [0, 1, 'ammine'], H2O: [0, 1, 'aqua'], Cl: [-1, 1, 'chloro'], F: [-1, 1, 'fluoro'], Br: [-1, 1, 'bromo'], I: [-1, 1, 'iodo'], CN: [-1, 1, 'cyano'],
+  CO: [0, 1, 'carbonyl'], OH: [-1, 1, 'hydroxo'], NO2: [-1, 1, 'nitro'], en: [0, 2, 'ethylenediamine'], ox: [-2, 2, 'oxalato'], EDTA: [-4, 6, 'ethylenediaminetetraacetato'] };
+const MN = { Ti: ['titanium', 'titanate'], V: ['vanadium', 'vanadate'], Cr: ['chromium', 'chromate'], Mn: ['manganese', 'manganate'], Fe: ['iron', 'ferrate'], Co: ['cobalt', 'cobaltate'],
+  Ni: ['nickel', 'nickelate'], Cu: ['copper', 'cuprate'], Zn: ['zinc', 'zincate'], Pd: ['palladium', 'palladate'], Ag: ['silver', 'argentate'], Pt: ['platinum', 'platinate'], Au: ['gold', 'aurate'] };
+const C2 = { K: [1, 'potassium'], Na: [1, 'sodium'], Cl: [-1, 'chloride'], Br: [-1, 'bromide'], NO3: [-1, 'nitrate'], SO4: [-2, 'sulfate'] };
+const R = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+const simple = ['', '', 'di', 'tri', 'tetra', 'penta', 'hexa'], multi = ['', '', 'bis', 'tris'];
+const CNG = { oct: 6, tet: 4, sq: 4, lin: 2 };
+const qOf = c => c.ox + c.L.reduce((s, [k, n]) => s + L2[k][0] * n, 0);
+function name2(c) {
+  const parts = c.L.map(([k, n]) => { const root = L2[k][2], long = k === 'en' || k === 'EDTA';
+    return { root, txt: long ? (n === 1 ? (k === 'EDTA' ? root : '(' + root + ')') : multi[n] + '(' + root + ')') : simple[n] + root }; });
+  parts.sort((a, b) => a.root.localeCompare(b.root));
+  return parts.map(p => p.txt).join('') + (qOf(c) < 0 ? MN[c.m][1] : MN[c.m][0]) + '(' + R[c.ox] + ')';
+}
+/* unpaired electrons: place electrons one at a time where the energy cost is lowest (orbital energy, + P if pairing) */
+const E = { oct: { high: [[0, 0, 0, 0.5, 0.5], 1], low: [[0, 0, 0, 2, 2], 1] }, tet: { high: [[0, 0, 0.45, 0.45, 0.45], 1] }, sq: { low: [[0, 0, 1.5, 2.5, 6], 0.5] } };
+function model(geom, d, spin) { const [en, P] = E[geom][spin], occ = en.map(() => 0);
+  for (let e = 0; e < d; e++) { let best = -1, cost = 1e9; en.forEach((x, i) => { if (occ[i] < 2) { const c = x + (occ[i] ? P : 0); if (c < cost - 1e-9) { cost = c; best = i; } } }); occ[best]++; }
+  return { occ, unp: occ.filter(v => v === 1).length };
+}
+/* spin from scratch: 2nd/3rd-row metals low; CN⁻, NO₂⁻, CO, en, EDTA strong; NH₃ strong toward a 3+ ion; else high */
+const strong = new Set(['CN', 'NO2', 'CO', 'en', 'EDTA']);
+const spin2 = c => Z[c.m] > 36 ? 'low' : c.L.some(([k]) => strong.has(k)) ? 'low' : (c.L.some(([k]) => k === 'NH3') && c.ox >= 3) ? 'low' : 'high';
+const spinFor = c => c.geom === 'tet' ? 'high' : c.geom === 'sq' ? 'low' : (dOf(c.m, c.ox) >= 4 && dOf(c.m, c.ox) <= 7 ? spin2(c) : 'high');
+const unp2 = c => c.geom === 'lin' ? 0 : model(c.geom, dOf(c.m, c.ox), spinFor(c)).unp;
+
+/* ---------------- symmetry brute force for isomers ---------------- */
+const perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]], OPS = [];
+for (const p of perms) for (let s = 0; s < 8; s++) { const sg = [s & 1 ? -1 : 1, s & 2 ? -1 : 1, s & 4 ? -1 : 1];
+  const par = (p[0] > p[1]) + (p[0] > p[2]) + (p[1] > p[2]); OPS.push({ f: v => [sg[0] * v[p[0]], sg[1] * v[p[1]], sg[2] * v[p[2]]], det: (par % 2 ? -1 : 1) * sg[0] * sg[1] * sg[2] }); }
+const POS = { oct: [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], sq: [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]], tet: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]] };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function isomers(c) {
+  const P = POS[c.geom], idx = v => P.findIndex(w => w[0] === v[0] && w[1] === v[1] && w[2] === v[2]);
+  const ops = OPS.map(o => ({ det: o.det, map: P.map(v => idx(o.f(v))) })).filter(o => o.map.every(i => i >= 0));
+  const lig = []; c.L.forEach(([k, n]) => { for (let i = 0; i < n; i++) lig.push(k); });
+  const chel = lig.filter(k => L2[k][1] === 2), mono = lig.filter(k => L2[k][1] === 1);
+  if (lig.some(k => L2[k][1] > 2)) return null;
+  const configs = [];
+  (function place(ci, used, toks) {
+    if (ci < chel.length) { for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
+      if (used.has(a) || used.has(b)) continue; if (c.geom !== 'tet' && dot(P[a], P[b]) !== 0) continue;   /* a chelate spans two cis positions */
+      const u = new Set(used); u.add(a); u.add(b); place(ci + 1, u, toks.concat([[chel[ci], a, b]])); } return; }
+    const free = P.map((_, i) => i).filter(i => !used.has(i));
+    (function mon(mi, fr, t) { if (mi === mono.length) { configs.push(t); return; } for (const i of fr) mon(mi + 1, fr.filter(j => j !== i), t.concat([[mono[mi], i]])); })(0, free, toks);
+  })(0, new Set(), []);
+  const key = (cfg, map) => cfg.map(t => t.length === 3 ? t[0] + '@' + [map[t[1]], map[t[2]]].sort().join('-') : t[0] + '@' + map[t[1]]).sort().join('|');
+  const canon = (cfg, proper) => ops.filter(o => !proper || o.det === 1).map(o => key(cfg, o.map)).sort()[0];
+  const full = new Map();
+  for (const cfg of configs) { const kf = canon(cfg, false); if (!full.has(kf)) full.set(kf, { cfg, proper: new Set() }); full.get(kf).proper.add(canon(cfg, true)); }
+  return [...full.values()].map(v => { const bs = v.cfg.filter(t => t.length === 2), labels = [...new Set(bs.map(t => t[0]))];
+    const minor = labels.find(l => bs.filter(t => t[0] === l).length === 2);   /* the ligand that appears twice: is the pair cis or trans? */
+    const pp = minor ? bs.filter(t => t[0] === minor).map(t => P[t[1]]) : null;
+    return { chiral: v.proper.size === 2, pair: pp ? (dot(pp[0], pp[1]) < 0 && c.geom !== 'tet' ? 'trans' : 'cis') : null }; });
+}
+
+/* ---------------- 1. data ---------------- */
+const byF = new Map();
+for (const c of Object.values(G.CX)) {
+  ok(c.L.reduce((s, [k, n]) => s + L2[k][1] * n, 0) === CNG[c.geom], `${c.id}: donor atoms do not match ${c.geom}`);
+  ok(name2(c) === c.name, `${c.id}: name "${c.name}" but the rules give "${name2(c)}"`);
+  const d = dOf(c.m, c.ox); ok(d === G.MET[c.m].g - c.ox, `${c.id}: d count`);
+  ok(c.unp === unp2(c), `${c.id}: unpaired ${c.unp}, model gives ${unp2(c)}`);
+  if (c.geom === 'oct' && d >= 4 && d <= 7) ok(c.spin === spin2(c), `${c.id}: spin ${c.spin}, rule gives ${spin2(c)}`);
+  else ok(!c.spin || c.spin === spin2(c) || d < 4 || d > 7, `${c.id}: spin set where it does not matter`);
+  if (c.geom !== 'lin' && c.L.every(([k]) => L2[k][1] <= 2)) {
+    const iso = isomers(c);
+    if (c.geo != null) {
+      ok(iso.length === c.geo, `${c.id}: ${c.geo} geometric isomers entered, brute force finds ${iso.length}`);
+      const ch = iso.filter(x => x.chiral);
+      if (c.chiral === 'cis') ok(ch.length === 1 && ch[0].pair === 'cis', `${c.id}: only the cis isomer should be chiral`);
+      else ok(!!ch.length === !!c.chiral, `${c.id}: chiral ${c.chiral}, brute force ${ch.length}`);
+    }
+  }
+  const f = G.ionF(c); ok(!byF.has(f), 'duplicate formula ' + f); byF.set(f, G.ITEMS.find(it => it.c === c && !it.ctr));
+}
+for (const it of G.ITEMS) if (it.ctr) {
+  ok(C2[it.ctr.k][0] * it.ctr.n + qOf(it.c) === 0, `${it.name}: salt is not neutral`);
+  const T = C2[it.ctr.k], expect = T[0] > 0 ? T[1] + ' ' + name2(it.c) : name2(it.c) + ' ' + T[1];
+  ok(expect === it.name, `salt name "${it.name}" vs "${expect}"`);
+  const f = G.itemF(it); ok(!byF.has(f), 'duplicate formula ' + f); byF.set(f, it);
+}
+ok(G.ITEMS.every(it => it.ctr || it.name === it.c.name + (qOf(it.c) ? ' ion' : '')), 'ion names');
+const byName = new Map(G.ITEMS.map(it => [it.name, it]));
+/* colors */
+const comp2 = { red: 'green', green: 'red', orange: 'blue', blue: 'orange', yellow: 'violet', violet: 'yellow' };
+const band = nm => nm < 450 ? 'violet' : nm < 495 ? 'blue' : nm < 570 ? 'green' : nm < 590 ? 'yellow' : nm < 620 ? 'orange' : 'red';
+for (const c of Object.values(G.CX)) if (c.seen) ok(['blue', 'green'].includes(c.seen), c.id + ' seen color');
+const h = 6.62607e-34, cl = 2.99792e8, NA = 6.02214e23, kJ = nm => h * cl / (nm * 1e-9) * NA / 1000;
+for (let nm = 400; nm <= 700; nm += 7) ok(Math.abs(G.kJfromNm(nm) / kJ(nm) - 1) < 5e-4 && Math.abs(G.nmFromkJ(kJ(nm)) / nm - 1) < 5e-4, 'Δ ⇄ λ at ' + nm);
+/* isomer drawing: opposite positions must be drawn straight through the metal (120,110) */
+for (const geo of ['oct', 'sq']) { const n = geo === 'oct' ? 6 : 4, svg = G.isoSVG(geo, Array(n).fill('A'), 'B');
+  const pts = [...svg.matchAll(/<circle cx="(\d+)" cy="(\d+)" r="21"/g)].map(m => [+m[1], +m[2]]), V = geo === 'oct' ? G.OCT : G.SQ;
+  ok(pts.length === n, geo + ' drawing has ' + pts.length + ' ligand circles');
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { const opp = dot(V[a], V[b]) < 0, mid = (pts[a][0] + pts[b][0]) / 2 === 120 && (pts[a][1] + pts[b][1]) / 2 === 110;
+    ok(opp === mid, `${geo} drawing: positions ${a},${b} opposite=${opp} but drawn ${mid ? 'through' : 'not through'} the metal`); } }
+
+/* ---------------- 2. every generated question ---------------- */
+const stripTags = s => String(s).replace(/<[^>]+>/g, '');
+const SHOW = Object.fromEntries(Object.entries(G.LIG).map(([k, v]) => [v.show, k]));
+const supToNum = s => { const sgn = /⁻/.test(s) ? -1 : 1, d = s.replace(/[⁺⁻]/g, '').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)); return sgn * (d ? +d : 1); };
+const sgnS = x => x > 0 ? '+' + x : x < 0 ? '−' + (-x) : '0';
+const dS = n => 'd' + String(n).replace(/\d/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+const OPTC = { '[Co(en)₃]³⁺': ['c23'], 'cis-[Co(en)₂Cl₂]⁺': ['c34', 'cis'], 'trans-[Co(en)₂Cl₂]⁺': ['c34', 'trans'], '[Fe(ox)₃]³⁻': ['c29'], '[Ni(en)₃]²⁺': ['c36'], '[Co(NH₃)₆]³⁺': ['c1'],
+  'cis-[Co(NH₃)₄Cl₂]⁺': ['c24', 'cis'], 'trans-[Co(NH₃)₄Cl₂]⁺': ['c24', 'trans'], 'cis-[Pt(NH₃)₂Cl₂]': ['c18', 'cis'], '[Pt(en)Cl₂]': ['c35'], '[Zn(NH₃)₂Cl₂]': ['c54'] };
+const chiralOf = s => { const [id, iso] = OPTC[s]; const c = G.CX[id]; ok(G.ionF(c) === s.replace(/^(cis|trans)-/, ''), 'optical list formula ' + s);
+  const r = isomers(c); return iso ? r.some(x => x.pair === iso && x.chiral) : r.some(x => x.chiral); };
+const topics = {};
+function itemFromText(t) { const m = stripTags(t).match(/\S*\[[^\]]+\][^\s?.,]*/); return m && byF.get(m[0].replace(/[?.]$/, '')); }
+
+function verify(q, mode) {
+  const T = q.topic; topics[T] = (topics[T] || 0) + 1;
+  ok(q.prompt && q.hint && q.why, `${T}: missing prompt/hint/why`);
+  ok(G.READ[q.sec], `${T}: no OpenStax section`); ok(!q.video || G.VIDEO_FOR[q.video], `${T}: unknown video ${q.video}`);
+  if (q.type === 'mc') {
+    ok(q.options.includes(q.answer), `${T}: answer not in options`); ok(new Set(q.options).size === q.options.length, `${T}: duplicate options ${q.options}`);
+    ok(q.options.length >= 2, `${T}: fewer than 2 options`);
+    for (const o of q.options) if (o !== q.answer) ok(q.whyNot && q.whyNot[o] && q.whyNot[o].length > 8, `${T}: no why-not for "${o}"`);
+  }
+  const a = q.answer, P = stripTags(q.prompt);
+  switch (T) {
+    case 'Naming complexes': {
+      if (q.html) { const it = byF.get(stripTags(q.html)); ok(it, 'naming: unknown formula ' + stripTags(q.html)); if (it) ok(a === it.name, `naming: ${stripTags(q.html)} → ${a}`); }
+      else { const nm = P.match(/matches (.+)\?/)[1], it = byName.get(nm); ok(it, 'naming: unknown name ' + nm); if (it) ok(byF.get(a) === it, `naming: ${nm} → ${a}`); }
+      break; }
+    case 'Coordination number': { const it = itemFromText(q.prompt); ok(it && a === String(it.c.L.reduce((s, [k, n]) => s + L2[k][1] * n, 0)), 'CN ' + P); break; }
+    case 'Oxidation state of the metal': { const it = itemFromText(q.prompt); let qc = it.ctr ? -C2[it.ctr.k][0] * it.ctr.n : null;
+      if (qc == null) { const m = P.match(/\]([⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻])?/); qc = m[1] ? supToNum(m[1]) : 0; }
+      const lig = it.c.L.reduce((s, [k, n]) => s + L2[k][0] * n, 0); ok(a === sgnS(qc - lig), `ox ${P} → ${a}`); break; }
+    case 'd-electron count': { const it = itemFromText(q.prompt); ok(a === dS(dOf(it.c.m, it.c.ox)), `d count ${P} → ${a}`); break; }
+    case 'Ion electron configuration': { const m = P.match(/of ([A-Z][a-z]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻])/); ok(a === '[Ar] 3' + dS(dOf(m[1], supToNum(m[2]))), `config ${P} → ${a}`); break; }
+    case 'Charge of a complex ion': { const m = P.match(/^A (?:([A-Z][a-z]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻]) ion|neutral ([A-Z][a-z]?) atom) bonds to (\d+) (.+?) ligands?\./);
+      const ox = m[2] ? supToNum(m[2]) : 0, k = SHOW[m[5]]; ok(k, 'charge: ligand ' + m[5]); ok(a === sgnS(ox + (+m[4]) * L2[k][0]), `charge ${P} → ${a}`); break; }
+    case "Werner's chloride test": { const it = itemFromText(q.prompt); ok(it.ctr.k === 'Cl' && a === String(it.ctr.n), `AgCl ${P} → ${a}`); break; }
+    case 'Ions in solution': { const it = itemFromText(q.prompt); ok(a === String(1 + it.ctr.n), `ions ${P} → ${a}`); break; }
+    case 'Denticity': { const nm = P.match(/one (.+) ligand/)[1], k = SHOW[nm], d = k ? L2[k][1] : nm.startsWith('porphyrin') ? 4 : 0; ok(d && a.includes('(' + d + ' bond'), `denticity ${nm} → ${a}`); break; }
+    case 'Chelating ligands': ok(L2[SHOW[a]][1] > 1 && q.options.filter(o => o !== a).every(o => L2[SHOW[o]][1] === 1), 'chelate ' + q.options); break;
+    case 'cis and trans isomers': case 'fac and mer isomers': {
+      const V = q.iso.geo === 'sq' ? POS.sq : POS.oct, vv = q.iso.pos.map(i => (q.iso.geo === 'sq' ? G.SQ : G.OCT)[i]);
+      const anyOpp = vv.some((x, i) => vv.some((y, j) => j > i && dot(x, y) === -1)); ok(V, 'iso geo');
+      ok(a === (q.iso.pos.length === 3 ? (anyOpp ? 'mer' : 'fac') : (anyOpp ? 'trans' : 'cis')), `isomer picture ${q.iso.pos} → ${a}`);
+      const greens = [...q.html.matchAll(/fill="#5cbf6a"/g)].length; ok(greens === q.iso.pos.length, 'isomer picture marks ' + greens + ' ligands'); break; }
+    case 'Counting geometric isomers': { const it = itemFromText(q.prompt); ok(a === String(isomers(it.c).length), `geo count ${P} → ${a}`); break; }
+    case 'Optical isomers': ok(chiralOf(a) && q.options.filter(o => o !== a).every(o => !chiralOf(o)), 'optical ' + q.options); break;
+    case 'Filling d-orbital diagrams': {
+      const it = itemFromText(q.prompt); let geom, d, spin;
+      if (it) { geom = it.c.geom; d = dOf(it.c.m, it.c.ox); spin = spinFor(it.c); }
+      else { const m = P.match(/octahedral d([⁰¹²³⁴⁵⁶⁷⁸⁹]+) ion with a (strong|weak)-field/); geom = 'oct'; d = +m[1].replace(/./g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)); spin = m[2] === 'strong' ? 'low' : 'high'; }
+      ok(q.geom === geom && q.d === d, 'fill: geometry/d ' + P);
+      const occ = model(geom, d, spin).occ, sizes = G.LEVELS[geom].map(l => l.orbs.length); let i = 0; const lc = sizes.map(z => { const s = occ.slice(i, i + z).reduce((x, y) => x + y, 0); i += z; return s; });
+      ok(q.key.join() === lc.join(), `fill ${P}: key ${q.key} model ${lc}`);
+      if (q.alt) ok(q.alt.join() !== q.key.join(), 'fill: alt equals key');
+      break; }
+    case 'Unpaired electrons': { const it = itemFromText(q.prompt); ok(a === String(unp2(it.c)), `unpaired ${P} → ${a}`); break; }
+    case 'Magnetism': { const it = itemFromText(q.prompt); ok(a.startsWith(unp2(it.c) ? 'paramagnetic' : 'diamagnetic'), `magnetism ${P} → ${a}`); break; }
+    case 'High spin vs. low spin': { const it = itemFromText(q.prompt); ok(a === spin2(it.c) + ' spin', `spin ${P} → ${a}`); break; }
+    case 'Spectrochemical series': { const ks = q.options.map(o => SHOW[o]), idx = ks.map(k => G.SERIES.indexOf(k)); ok(idx.every(x => x >= 0), 'series options');
+      const want = /smallest/.test(P) ? ks[idx.indexOf(Math.min(...idx))] : ks[idx.indexOf(Math.max(...idx))]; ok(SHOW[a] === want, `series ${P} → ${a}`); break; }
+    case 'Δ and wavelength': { const its = q.options.map(o => byF.get(o)).filter(Boolean); ok(its.length === 2, 'compare options');
+      const [x, y] = its.map(i => i.c); let big;
+      if (x.L[0][0] === y.L[0][0]) big = x.ox > y.ox ? x : y; else { ok(x.m === y.m && x.ox === y.ox, 'compare: same metal ion'); big = G.SERIES.indexOf(x.L[0][0]) > G.SERIES.indexOf(y.L[0][0]) ? x : y; }
+      ok(a === G.ionF(big), `compare ${q.options} → ${a}`); break; }
+    case 'Color wheel': { const col = P.match(/(?:absorbs|looks|appears) (red|orange|yellow|green|blue|violet)/)[1]; ok(a === comp2[col], `wheel ${P} → ${a}`);
+      const it = itemFromText(q.prompt); if (it) ok(it.c.seen === col, 'wheel: real complex color'); break; }
+    case 'Wavelength and color': { const nm = +P.match(/at (\d+) nm/)[1]; ok(nm % 10 !== 0 && a === comp2[band(nm)], `nm ${nm} → ${a}`); break; }
+    case 'Δ from wavelength': { const nm = +P.match(/at (\d+) nm/)[1]; ok(Math.abs(q.answer / kJ(nm) - 1) < 5e-4, 'Δ from λ ' + nm); break; }
+    case 'Wavelength from Δ': { const kj = +P.match(/= (\d+) kJ/)[1]; ok(Math.abs(q.answer / (h * cl * NA / (kj * 1000) * 1e9) - 1) < 5e-4, 'λ from Δ ' + kj); break; }
+    case 'Why some complexes are colorless': { const its = q.options.map(o => byF.get(o)); ok(dOf(byF.get(a).c.m, byF.get(a).c.ox) === 10 && its.filter(i => i !== byF.get(a)).every(i => { const d = dOf(i.c.m, i.c.ox); return d > 0 && d < 10 && unp2(i.c) !== 5; /* high-spin d5 is spin-forbidden: nearly colorless */ }), 'colorless ' + q.options); break; }
+    case 'Ligand concepts': case 'Crystal field ideas': break;   /* fixed items, written and reviewed by hand */
+    default: ok(false, 'no re-derivation for topic ' + T);
+  }
+  if (q.type === 'num') { const sh = CP.fmt(q.answer, q.sf); ok(CP.sfCount(sh) === q.sf && Math.abs(CP.parseValue(sh) / q.answer - 1) < (q.tol || 0.01), `${T}: shown answer ${sh} would not pass`);
+    for (const s of P.match(/\d+(?= (nm|kJ))/g) || []) ok(CP.sfCount(s) === 3, `${T}: given value ${s} is not 3 sig figs`); }
+  if (q.type === 'split') { ok(q.key.reduce((x, y) => x + y, 0) === q.d, 'split key total'); }
+}
+const KINDS = { name: ['toName', 'toFormula'], count: ['cn', 'ox', 'd', 'config', 'charge', 'agcl', 'ions'], ligand: ['dent', 'chelate', 'iso', 'count', 'optical', 'concept'],
+  split: ['fill', 'unp', 'spin', 'mag', 'series', 'compare', 'wheel', 'nm', 'calc', 'colorless', 'concept'] };
+let made = 0;
+for (const [mode, kinds] of Object.entries(KINDS)) {
+  for (const k of kinds) for (let i = 0; i < Math.ceil(N / 4); i++) { let q; try { q = G.GEN[mode](k); } catch (e) { ok(false, `${mode}/${k} throws ${e.message}`); break; } verify(q, mode); made++; }
+  for (let i = 0; i < N; i++) { let q; try { q = G.GEN[mode](); } catch (e) { ok(false, `${mode} throws ${e.message}`); break; } verify(q, mode); made++; }
+}
+/* coverage: every complex and salt shows up in Name It */
+const named = new Set(); for (let i = 0; i < 20000; i++) { const q = G.GEN.name(); named.add(q.answer); }
+ok(G.ITEMS.every(it => named.has(it.name) || named.has(G.itemF(it))), 'some items never appear in Name It');
+console.log(Object.entries(topics).map(([t, n]) => `  ${t}: ${n}`).join('\n'));
+console.log(`\n${made} questions, ${checks} checks, ${fails} failed`);
+process.exit(fails ? 1 : 0);
