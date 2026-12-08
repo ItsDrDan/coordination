@@ -78,6 +78,15 @@ details.howto ul{margin:0 18px 14px;padding-left:22px;line-height:1.6}
 .fb{margin-top:10px;border-radius:14px;line-height:1.5}
 .fb.good{border-left:7px solid #4fa36a;background:linear-gradient(90deg,#e6f6ea,#f4fbf6);padding:12px 14px}
 .fb.bad{border-left:7px solid #d9776f;background:linear-gradient(90deg,#fdecea,#fff7f6);padding:12px 14px}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px;line-height:1.25}
+.frac>span{padding:0 4px;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding-bottom:1px}
+.frac>span:last-child{padding-top:1px}
+.qeq{display:block;width:fit-content;max-width:100%;margin:6px auto;padding:.1em .6em;text-align:center;background:#ffffffd0;border:1px solid #d6e6dc;border-radius:12px;line-height:2;font-weight:600;font-size:1.04em;overflow-wrap:anywhere}
+.qeq .frac{font-size:.92em}.qeq .frac>span{white-space:normal}
+.qeq .nw{display:inline-block;white-space:nowrap;max-width:100%}
+.qeq b{color:inherit}.qeq+br{display:none}
+:is(.prompt,.qbox,.opt,.fb,.hintbox,.refcard) i{font-family:"Times New Roman",Times,Georgia,serif;font-size:1.14em;font-weight:inherit;line-height:1;padding:0 .04em}
 .fb .after{margin-top:8px;text-align:center}.fb .after svg{max-width:100%;height:auto}
 #nextBottom{width:100%;margin-top:10px}
 .linkbtn{border:0;background:none;padding:0;color:#2f7fbf;font-weight:800;cursor:pointer;text-decoration:underline}
@@ -328,13 +337,17 @@ const opposite=(a,b)=>a[0]===-b[0]&&a[1]===-b[1]&&a[2]===-b[2];
 
 /* ---------- question makers ---------- */
 const F=it=>itemF(it),cf=c=>ionF(c);
+/* OpenStax-style math: EQ = a centered equation line (breaks only before "=" or ", so" on narrow screens), FR = stacked fraction, I = italic variable */
+const I=v=>`<i>${v}</i>`,FR=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const EQ=t=>`<span class="qeq">${t.replace(/(\d) × (?=10)/g,'$1\u00a0×\u00a0').split(/ (?==)|(?<=,) (?=so )| (?=× )| (?=→ )/).map(p=>`<span class="nw">${p}</span>`).join(' ')}</span>`;
+const HCtxt='<span class="nw">(6.626×10⁻³⁴ J·s)</span><span class="nw">(2.998×10⁸ m/s)</span>';
 const nm1=s=>s[0].toUpperCase()+s.slice(1);
 function mc(o,ans,wrong,base){/* wrong = [[text, why it is wrong]…]: keeps 3 different ones */const seen=new Set([ans]),w=[];for(const [t,y] of wrong){if(t==null||seen.has(t))continue;seen.add(t);w.push([t,y]);if(w.length===(base||3))break}
  const whyNot={};w.forEach(([t,y])=>whyNot[t]=y);return Object.assign({type:'mc',options:shuf([ans,...w.map(x=>x[0])]),answer:ans,whyNot},o)}
 function oxWork(it){const c=it.c,q=charge(c);let s='';
  if(it.ctr){const T=CTR[it.ctr.k];s+=`${it.ctr.n} ${T.ion} ${it.ctr.n>1?'ions give':'ion gives'} ${sgn(T.q*it.ctr.n)}, so the complex ion is ${cf(c)} (charge ${sgn(q)}). `}
  const terms=c.L.filter(([k])=>LIG[k].q).map(([k,n])=>`${n}(${sgn(LIG[k].q)})`),neu=c.L.filter(([k])=>!LIG[k].q).map(([k])=>LIG[k].f);
- return s+(neu.length?neu.join(' and ')+(neu.length>1?' are':' is')+' neutral. ':'')+`Metal: x${terms.length?' + '+terms.join(' + '):''} = ${sgn(q)}, so x = <b>${sgn(c.ox)}</b>.`}
+ return s+(neu.length?neu.join(' and ')+(neu.length>1?' are':' is')+' neutral. ':'')+(terms.length?`Call the metal's charge ${I('x')}:`:`So the metal's charge ${I('x')} is the complex's charge:`)+EQ(terms.length?`${I('x')} + ${terms.join(' + ')} = ${sgn(q)}, so ${I('x')} = <b>${sgn(c.ox)}</b>`:`${I('x')} = <b>${sgn(c.ox)}</b>`)}
 const ligList=c=>[...c.L].sort((a,b)=>LIG[a[0]].n<LIG[b[0]].n?-1:1).map(([k,n])=>`${n} ${LIG[k].f} → ${ligName(k,n,{})}`).join('; ');
 function nameWhy(it){const c=it.c,q=charge(c);
  return `① ${oxWork(it)} ② Ligands in alphabetical order (ignore di-, tri-…): ${ligList(c)}. ③ ${q<0?`The complex is an anion, so the metal ends in <b>-ate</b>: ${MET[c.m].a}.`:q>0?'The complex is a cation, so keep the plain metal name.':'The complex is neutral: plain metal name, and no "ion".'} Add the Roman numeral (${ROMAN[c.ox]}).${it.ctr?` ④ ${CTR[it.ctr.k].q>0?'Cation first, then the complex anion.':'Complex cation first, then the anion.'}`:''}<br>Name: <b>${it.name}</b>`}
@@ -346,8 +359,8 @@ function nameWrongs(it){const c=it.c,q=charge(c),M=MET[c.m],w=[];
  if(c.L.some(([k])=>LIG[k].raw&&['NH3','H2O','Cl','CN','F','OH','NO2','ox','Br','I'].includes(k)))w.push([itemName(it,{raw:1}),'Inside a complex, NH₃ is "ammine", H₂O is "aqua", and negative ligands end in -o (chloro, cyano, oxalato).']);
  if(c.L.some(([k,n])=>LIG[k].cx&&n>1))w.push([itemName(it,{simplePre:1}),'For a ligand whose name already has a number in it (ethylenediamine), use bis-, tris- and parentheses.']);
  if(it.ctr&&it.ctr.n>1)w.push([itemName(it,{ctrPre:1}),'Counter ions get no number prefix: the charges already tell you how many.']);
- if(c.ox>0)w.push([itemName(it,{ox:c.ox+1}),`Check the oxidation state: ${oxWork(it).replace(/<[^>]+>/g,'')}`]);
- if(c.ox>1)w.push([itemName(it,{ox:c.ox-1}),`Check the oxidation state: ${oxWork(it).replace(/<[^>]+>/g,'')}`]);
+ if(c.ox>0)w.push([itemName(it,{ox:c.ox+1}),`Check the oxidation state: ${oxWork(it).replace(/<\/?b>/g,'')}`]);
+ if(c.ox>1)w.push([itemName(it,{ox:c.ox-1}),`Check the oxidation state: ${oxWork(it).replace(/<\/?b>/g,'')}`]);
  const [k0,n0]=c.L[0];if(n0<6&&!LIG[k0].cx)w.push([itemName(it,{cnt:{[k0]:n0+1}}),`Count the ${LIG[k0].f} ligands again: there ${n0>1?'are':'is'} ${n0}.`]);
  return shuf(w)}
 function formulaWrongs(it){const c=it.c,q=charge(c),w=[];
@@ -365,17 +378,17 @@ const GEN={
   if(kind==='cn'){const it=pick(Math.random()<.4?ITEMS.filter(x=>x.c.L.some(([k])=>LIG[k].dent>1)):ITEMS),c=it.c,cn=cnum(c),nl=nlig(c);
    const parts=c.L.map(([k,n])=>`${n} ${LIG[k].f} × ${LIG[k].dent} = ${n*LIG[k].dent}`).join(', ');
    return mc({topic:'Coordination number',sec:'19.2',prompt:`What is the coordination number of the metal in <b>${F(it)}</b>?`,hint:'Count the donor atoms bonded to the metal (inside the brackets only). en and ox each bond through 2 atoms; EDTA through 6.',
-    why:`Coordination number = number of donor atoms bonded to ${c.m}: ${parts}. Total = <b>${cn}</b> (${GEOM[c.geom]}).${it.ctr?' Counter ions outside the brackets are not bonded to the metal.':''}`},String(cn),
+    why:`Coordination number = number of donor atoms bonded to ${c.m}:`+EQ(`${c.L.map(([k,n])=>`${n} ${LIG[k].f} × ${LIG[k].dent}`).join(' + ')} = <b>${cn}</b>`)+`The shape is ${GEOM[c.geom]}.${it.ctr?' Counter ions outside the brackets are not bonded to the metal.':''}`},String(cn),
     [[String(nl),nl!==cn?`That counts ligands. Each ${c.L.filter(([k])=>LIG[k].dent>1).map(([k])=>LIG[k].f).join(', ')} bonds through ${c.L.filter(([k])=>LIG[k].dent>1).map(([k])=>LIG[k].dent).join('/')} atoms, so count donor atoms.`:''],
      it.ctr?[String(cn+it.ctr.n),'Counter ions sit outside the brackets: they are not bonded to the metal.']:[null],
      ...[2,4,6,8,3,5].map(x=>[String(x),`Count again: ${parts}.`])])}
   if(kind==='ox'){const it=pick(ITEMS),c=it.c,q=charge(c);
    return mc({topic:'Oxidation state of the metal',sec:'19.2',video:'roman',prompt:`What is the oxidation state of ${c.m} in <b>${F(it)}</b>?`,hint:`${it.ctr?'First use the counter ions to find the charge of the complex ion. ':''}Then: metal + (sum of ligand charges) = charge of the complex. NH₃, H₂O, CO and en are neutral; Cl⁻, CN⁻, OH⁻ are −1; ox is −2; EDTA is −4.`,why:oxWork(it)},sgn(c.ox),
     [[sgn(q),q!==c.ox?`${sgn(q)} is the charge of the whole complex. Subtract the ligand charges to get the metal's charge.`:''],[sgn(-q),c.L.every(([k])=>LIG[k].q===0)?`Watch the sign: ${c.L.map(([k])=>LIG[k].show.split(' ')[0]).join(' and ')} ${c.L.length>1?'are':'is'} neutral, so the metal's charge is the complex's charge (${sgn(q)}).`:'Watch the signs: the anion ligands carry the negative charge; the metal ion is positive (or zero).'],
-     ...[1,-1,2,-2,3].map(x=>[c.ox+x>=0&&c.ox+x<=8?sgn(c.ox+x):null,`Check: ${oxWork(it).replace(/<[^>]+>/g,'')}`])])}
+     ...[1,-1,2,-2,3].map(x=>[c.ox+x>=0&&c.ox+x<=8?sgn(c.ox+x):null,`Check: ${oxWork(it).replace(/<\/?b>/g,'')}`])])}
   if(kind==='d'){const it=pick(ITEMS.filter(x=>isTM(x.c))),c=it.c,d=dcount(c),M=MET[c.m];
    return mc({topic:'d-electron count',sec:'19.1',video:'config',prompt:`How many d electrons does the metal ion have in <b>${F(it)}</b>?`,hint:`Find ${c.m}'s oxidation state, then d electrons = group number − oxidation state. (${c.m} is in group ${M.g}.)`,
-    why:`${oxWork(it)} ${c.m} is in group ${M.g}, so ${c.m}${c.ox?chg(c.ox):'(0)'} has ${M.g} − ${c.ox} = <b>d${supn(d)}</b>${isFirstRow(c)&&c.ox?` ([Ar] 3d${supn(d)}: the 4s electrons leave first)`:''}.`},'d'+supn(d),
+    why:`${oxWork(it)} ${c.m} is in group ${M.g}, so for ${c.m}${c.ox?chg(c.ox):'(0)'}:`+EQ(`${M.g} − ${c.ox} = ${d} d electrons: <b>d${supn(d)}</b>`)+`${isFirstRow(c)&&c.ox?`That is [Ar] 3d${supn(d)}: the 4s electrons leave first.`:''}`},'d'+supn(d),
     [['d'+supn(M.g),c.ox?`d${supn(M.g)} is the neutral atom's count. Subtract the oxidation state (${sgn(c.ox)}).`:''],isFirstRow(c)&&c.ox>=M.s&&M.s>0&&d-M.s>=0?['d'+supn(d-M.s),`That takes ${M.s===1?'an electron':M.s+' electrons'} from 3d instead of 4s. Neutral ${c.m} is [Ar] ${M.s===1?'4s¹':'4s²'} 3d${supn(M.g-M.s)}; transition metals lose their 4s electron${M.s>1?'s':''} first, then 3d.`]:[null],
      [M.g-charge(c)>=0&&M.g-charge(c)<=10?'d'+supn(M.g-charge(c)):null,M.g-charge(c)!==d?'You subtracted the charge of the whole complex. Use the metal\'s oxidation state instead.':''],...[1,2,-1,3,-2].map(x=>d+x>=0&&d+x<=10?['d'+supn(d+x),`Use group number − oxidation state: ${M.g} − ${c.ox} = ${d}.`]:[null])])}
   if(kind==='config'){const c=pick(Object.values(CX).filter(c=>isFirstRow(c)&&c.ox>0)),M=MET[c.m],d=dcount(c),nd=M.g-M.s;
@@ -386,7 +399,7 @@ const GEN={
      [d+1<=10?sh(0,d+1):null,`Count again: group ${M.g} − ${c.ox} = ${d} d electrons.`],[d-1>=0?sh(0,d-1):null,`Count again: group ${M.g} − ${c.ox} = ${d} d electrons.`],[sh(1,d-1>=0?d-1:0),'The ion keeps no 4s electrons.']])}
   if(kind==='charge'){const c=pick(Object.values(CX).filter(c=>c.L.length===1)),[k,n]=c.L[0],q=charge(c),L=LIG[k],ion=c.m+(c.ox?chg(c.ox):'');
    return mc({topic:'Charge of a complex ion',sec:'19.2',prompt:`${c.ox?'A '+ion+' ion':'A neutral '+c.m+' atom'} bonds to ${n} ${L.show} ligand${n>1?'s':''}. What is the charge of the complex?`,hint:'Charge of the complex = metal\'s charge + (number of ligands × ligand charge).',
-    why:`${sgn(c.ox)} + ${n}(${sgn(L.q)}) = <b>${sgn(q)}</b>, so the complex is ${cf(c)}.`},sgn(q),
+    why:EQ(`${sgn(c.ox)} + ${n}(${sgn(L.q)}) = <b>${sgn(q)}</b>`)+`So the complex is ${cf(c)}.`},sgn(q),
     [[sgn(c.ox),L.q?'That ignores the ligands\' charges. Each '+L.show+' adds '+sgn(L.q)+'.':''],[sgn(L.q*n),'That ignores the metal ion\'s own charge.'],[sgn(-q),'Watch the signs.'],...[1,-1,2,-2].map(x=>[sgn(q+x),`Add them: ${sgn(c.ox)} + ${n}(${sgn(L.q)}).`])])}
   if(kind==='agcl'){const it=pick(ITEMS.filter(x=>x.ctr&&x.ctr.k==='Cl')),c=it.c,inner=(c.L.find(([k])=>k==='Cl')||[0,0])[1],nc=it.ctr.n;
    return mc({topic:'Werner\'s chloride test',sec:'19.2',video:'ions',prompt:`1 mol of <b>${F(it)}</b> is dissolved in water and treated with excess AgNO₃. How many moles of AgCl precipitate?`,hint:'Only the Cl⁻ ions outside the brackets are free in solution. Cl bonded to the metal (inside the brackets) stays put.',
@@ -394,7 +407,7 @@ const GEN={
     [[inner?String(nc+inner):null,'That counts the Cl bonded to the metal too. Those stay in the coordination sphere.'],[inner?String(inner):null,'Those Cl are the bonded ones. Count the free Cl⁻ outside the brackets.'],...[1,2,3,0,4].map(x=>[String(x),`Count the Cl⁻ outside the brackets: ${nc}.`])])}
   /* ions */const it=pick(ITEMS.filter(x=>x.ctr)),c=it.c,n=1+it.ctr.n,T=CTR[it.ctr.k],al=c.L.filter(([k])=>LIG[k].q).reduce((s,[,m])=>s+m,0);
   return mc({topic:'Ions in solution',sec:'19.2',video:'ions',prompt:`How many ions form per formula unit when <b>${F(it)}</b> dissolves in water?`,hint:'The complex ion (everything in the brackets) stays together as ONE ion. Count it plus the counter ions.',
-   why:`It splits into 1 complex ion ${cf(c)} + ${it.ctr.n} ${T.ion} = <b>${n} ions</b>. The ligands stay bonded to the metal.`},String(n),
+   why:`It dissociates like this:`+EQ(`${F(it)}(s) → ${T.q>0?`${it.ctr.n>1?it.ctr.n+' ':''}${T.ion}(aq) + ${cf(c)}(aq)`:`${cf(c)}(aq) + ${it.ctr.n>1?it.ctr.n+' ':''}${T.ion}(aq)`}`)+`1 complex ion + ${it.ctr.n} ${T.ion} = <b>${n} ions</b>. The ligands stay bonded to the metal.`},String(n),
    [[al?String(n+al):null,'The ligands stay bonded to the metal: the whole bracket is one ion.'],[String(it.ctr.n),'Don\'t forget the complex ion itself.'],['1','The counter ions separate from the complex ion.'],...[2,3,4,5].map(x=>[String(x),`1 complex ion + ${it.ctr.n} ${T.ion}.`])])},
  ligand(sub){const kind=sub||pick(['dent','dent','chelate','iso','iso','iso','count','optical','concept','concept']);
   if(kind==='dent'){const opts=[['monodentate (1 bond)',1],['bidentate (2 bonds)',2],['tetradentate (4 bonds)',4],['hexadentate (6 bonds)',6]];
@@ -436,7 +449,7 @@ const GEN={
     why:`<b>${y[0]}</b>: ${y[2]} The two mirror-image forms are enantiomers; they rotate plane-polarized light in opposite directions.`},y[0],n3.map(o=>[o[0],o[2]]))}
   const CQ=[['What lets a molecule or ion act as a ligand?','It has a lone pair to donate to the metal (a Lewis base).',[['It has an empty orbital to accept electrons.','That describes the metal ion, the Lewis acid.'],['It must have a negative charge.','NH₃, H₂O and CO are neutral ligands.'],['It must contain a metal atom.','Ligands are nonmetal molecules or ions that donate electron pairs.']],'Think Lewis acids and bases: who donates the electron pair?','A ligand donates a lone pair to form a coordinate covalent bond: <b>a Lewis base</b>. The metal accepts it (Lewis acid).'],
    ['In a complex ion, the metal ion acts as a…','Lewis acid (electron-pair acceptor)',[['Lewis base (electron-pair donor)','The ligands donate the electron pairs; the metal accepts them.'],['Brønsted acid (H⁺ donor)','No H⁺ moves when a ligand bonds to a metal.'],['reducing agent','No electrons are transferred; a pair is shared.']],'Which side gives the electron pair, and which side takes it?','Ligands donate electron pairs into empty metal orbitals, so the metal is a <b>Lewis acid</b>.'],
-   ['Why is [Ni(en)₃]²⁺ more stable than [Ni(NH₃)₆]²⁺, even though both bond through six N atoms?','Chelate effect: 3 en replace 6 NH₃, freeing more molecules (entropy increases).',[['en has a negative charge.','en is neutral, just like NH₃.'],['en makes a tetrahedral complex.','Three en give six donor atoms: octahedral.'],['NH₃ has no lone pair.','NH₃ bonds through its N lone pair.']],'Count how many molecules are freed when en replaces NH₃.','[Ni(NH₃)₆]²⁺ + 3 en → [Ni(en)₃]²⁺ + 6 NH₃: 4 particles become 7, so entropy rises. This is the <b>chelate effect</b>.'],
+   ['Why is [Ni(en)₃]²⁺ more stable than [Ni(NH₃)₆]²⁺, even though both bond through six N atoms?','Chelate effect: 3 en replace 6 NH₃, freeing more molecules (entropy increases).',[['en has a negative charge.','en is neutral, just like NH₃.'],['en makes a tetrahedral complex.','Three en give six donor atoms: octahedral.'],['NH₃ has no lone pair.','NH₃ bonds through its N lone pair.']],'Count how many molecules are freed when en replaces NH₃.',EQ('[Ni(NH₃)₆]²⁺ + 3 en → [Ni(en)₃]²⁺ + 6 NH₃')+'4 particles become 7, so entropy rises. This is the <b>chelate effect</b>.'],
    ['EDTA is used to treat lead poisoning because it…','wraps Pb²⁺ with six donor atoms in a stable chelate that the body excretes.',[['reduces Pb²⁺ to lead metal.','EDTA does not transfer electrons.'],['makes lead precipitate as a solid in the blood.','A solid in the blood would be dangerous; the chelate stays dissolved.'],['is a monodentate ligand that blocks lead.','EDTA is hexadentate: 2 N + 4 O.']],'How many donor atoms does EDTA have, and what does that do to the complex?','EDTA⁴⁻ is <b>hexadentate</b>: it grabs Pb²⁺ with 6 atoms in a very stable, water-soluble chelate that is excreted.'],
    ['Carbon monoxide is poisonous because it…','binds to the Fe²⁺ in hemoglobin more strongly than O₂ does.',[['oxidizes Fe²⁺ in hemoglobin to Fe³⁺.','CO blocks the O₂ site; it does not oxidize iron.'],['is a bidentate chelating ligand.','CO is monodentate (bonds through C).'],['breaks the porphyrin ring apart.','The ring stays intact; CO just takes O₂\'s spot.']],'CO is a very strong-field ligand. What spot on hemoglobin could it take?','CO bonds to heme Fe²⁺ about 200 times more strongly than O₂, so <b>hemoglobin cannot carry O₂</b>.'],
    ['Cisplatin, a cancer drug, is which isomer of [Pt(NH₃)₂Cl₂]?','cis: the two Cl are next to each other (90°).',[['trans: the two Cl are across from each other.','The trans isomer is not an effective drug.'],['fac: three Cl on one face.','fac/mer is for octahedral MA₃B₃.'],['one of two mirror-image (optical) isomers','Square planar [Pt(NH₃)₂Cl₂] is flat, so it has no optical isomers.']],'Cisplatin bonds to DNA by swapping both Cl⁻ for N atoms on neighboring DNA bases. Where must the two Cl⁻ sit for that to work?','<b>cis</b>-[Pt(NH₃)₂Cl₂]: both Cl on the same side, so both can be replaced by N atoms of DNA.'],
@@ -448,7 +461,7 @@ const GEN={
   if(kind==='fill'){let c,geom,d,spin,label,note,dWhy;
    if(Math.random()<.7){c=pick(octOK);geom=c.geom;d=dcount(c);spin=spinUsed(c);label=cf(c);
     note=geom==='oct'&&d>=4&&d<=7?spinWhy(c):geom==='tet'?'Tetrahedral: Δₜ is small, so it is always high spin.':geom==='sq'?'Square planar (d⁸ is typical): fill from the bottom, low spin.':'';
-    dWhy=`${oxWork({c,ctr:null}).replace(/<\/?b>/g,'')} ${c.m} is in group ${MET[c.m].g}, so ${c.m}${c.ox?chg(c.ox):'(0)'} has ${MET[c.m].g} − ${c.ox} = <b>${d} d electrons</b>.`}
+    dWhy=`${oxWork({c,ctr:null}).replace(/<\/?b>/g,'')} ${c.m} is in group ${MET[c.m].g}, so for ${c.m}${c.ox?chg(c.ox):'(0)'}:`+EQ(`${MET[c.m].g} − ${c.ox} = <b>${d} d electrons</b>`)}
    else{geom='oct';d=rnd(4,7);spin=pick(['high','low']);label=`an octahedral d${supn(d)} ion with a ${spin==='low'?'strong':'weak'}-field ligand`;note=spin==='low'?'Strong field: Δₒ > pairing energy → low spin.':'Weak field: Δₒ < pairing energy → high spin.';dWhy=`A d${supn(d)} ion has <b>${d} d electrons</b>.`}
    const key=fillKey(geom,d,spin),alt=geom==='oct'?fillKey(geom,d,spin==='high'?'low':'high'):null,u=unpOf(geom,key);
    return {type:'split',topic:'Filling d-orbital diagrams',sec:'19.3',video:'hund',geom,d,key,alt:alt&&alt.join()!==key.join()?alt:null,
@@ -478,7 +491,7 @@ const GEN={
    const useOx=Math.random()<.3,pools=Object.values(useOx?byOx:groups).filter(a=>a.length>1&&(!useOx||a[0].ox!==a[1].ox)),pair=shuf(pick(pools)).slice(0,2);
    const [a,b]=pair,big=useOx?(a.ox>b.ox?a:b):(SERIES.indexOf(a.L[0][0])>SERIES.indexOf(b.L[0][0])?a:b),sm=big===a?b:a,asks=a.unp===5||b.unp===5?'big':pick(['short','big']);   /* high-spin d⁵ barely absorbs (spin-forbidden), so ask about Δₒ, not the wavelength absorbed */
    const reason=useOx?`Same ligand, but ${big.m}${chg(big.ox)} has the higher charge: it pulls the ligands closer, so Δₒ is larger.`:`Same metal ion; ${LIG[big.L[0][0]].show} is a stronger-field ligand than ${LIG[sm.L[0][0]].show}, so Δₒ is larger.`;
-   return mc({topic:'Δ and wavelength',sec:'19.3',video:'light',prompt:asks==='short'?'Which complex absorbs light of the shorter wavelength?':'Which complex has the larger crystal field splitting, Δₒ?',hint:'Bigger Δₒ comes from stronger-field ligands or a higher metal charge. Bigger Δ = higher-energy light = shorter wavelength (E = hc/λ).',
+   return mc({topic:'Δ and wavelength',sec:'19.3',video:'light',prompt:asks==='short'?'Which complex absorbs light of the shorter wavelength?':'Which complex has the larger crystal field splitting, Δₒ?',hint:'Bigger Δₒ comes from stronger-field ligands or a higher metal charge. Bigger Δ = higher-energy light = shorter wavelength (<i>E</i> = <i>hc</i>/<i>λ</i>).',
     why:`${reason} ${asks==='short'?'Larger Δₒ means it absorbs higher-energy light, which has a shorter wavelength: ':''}<b>${cf(big)}</b>.`},cf(big),
     [[cf(sm),`${reason} So ${cf(sm)} has the smaller Δₒ${asks==='short'?' and absorbs longer wavelengths':''}.`],['They are the same: same geometry, same Δₒ.',reason]])}
   if(kind==='wheel'){const real=Math.random()<.3?pick(Object.values(CX).filter(c=>c.seen)):null,dir=real?'seen2abs':pick(['abs2seen','seen2abs']),col=real?real.seen:pick(COLORS),ans=comp(col),absorbed=dir==='abs2seen'?col:ans,seen=dir==='abs2seen'?ans:col;
@@ -492,10 +505,10 @@ const GEN={
    q.options=COLORS.slice();q.whyNot=Object.fromEntries(COLORS.filter(k=>k!==ans).map(k=>[k,k===abs?`${nm} nm is ${abs} light: that color is absorbed, so you see its opposite.`:`${nm} nm is ${abs}; the color across from ${abs} is ${ans}.`]));return q}
   if(kind==='calc'){if(Math.random()<.6){let nm;do nm=rnd(405,695);while(nm%10===0);const E=kJfromNm(nm);
     return {type:'num',topic:'Δ from wavelength',sec:'19.3',video:'light',prompt:`An octahedral complex absorbs most strongly at ${nm} nm. What is Δₒ in kJ/mol?`,answer:E,sf:3,tol:0.006,unit:'kJ/mol',
-     hint:'E (one photon) = hc/λ with λ in meters. Then × 6.022×10²³ per mole, ÷ 1000 for kJ.',why:`E = hc/λ = (6.626×10⁻³⁴ J·s)(2.998×10⁸ m/s) ÷ (${nm}×10⁻⁹ m) = ${fmt(E*1000/NA,4)} J per photon. × 6.022×10²³ /mol ÷ 1000 = <b>${fmt(E,3)} kJ/mol</b>.`}}
+     hint:`${I('E')} (one photon) = ${I('hc')}/${I('λ')} with ${I('λ')} in meters. Then × 6.022×10²³ per mole, ÷ 1000 for kJ.`,why:`Energy of one photon:`+EQ(`${I('E')} = ${FR(I('hc'),I('λ'))} = ${FR(HCtxt,`${nm}×10⁻⁹ m`)} = ${fmt(E*1000/NA,4)} J`)+`Per mole, in kJ:`+EQ(`Δₒ = ${fmt(E*1000/NA,4)} J × 6.022×10²³ /mol × ${FR('1 kJ','1000 J')} = <b>${fmt(E,3)} kJ/mol</b>`)}}
    let kj;do kj=rnd(172,295);while(kj%10===0);const nm=nmFromkJ(kj);
    return {type:'num',topic:'Wavelength from Δ',sec:'19.3',video:'light',prompt:`A complex has Δₒ = ${kj} kJ/mol. What wavelength of light (in nm) does it absorb?`,answer:nm,sf:3,tol:0.006,unit:'nm',
-    hint:'Per photon: E = Δₒ × 1000 ÷ 6.022×10²³ (J). Then λ = hc/E, and change meters to nm (× 10⁹).',why:`E per photon = ${kj}×10³ J/mol ÷ 6.022×10²³ = ${fmt(kj*1000/NA,4)} J. λ = hc/E = <b>${fmt(nm,3)} nm</b> (${colorAt(nm)} light, so the solution looks ${comp(colorAt(nm))}).`}}
+    hint:`Per photon: ${I('E')} = Δₒ × 1000 ÷ 6.022×10²³ (J). Then ${I('λ')} = ${I('hc')}/${I('E')}, and change meters to nm (× 10⁹).`,why:`Energy of one photon:`+EQ(`${I('E')} = ${FR(`${kj}×10³ J/mol`,'6.022×10²³ /mol')} = ${fmt(kj*1000/NA,4)} J`)+`Then the wavelength:`+EQ(`${I('λ')} = ${FR(I('hc'),I('E'))} = ${FR(HCtxt,`${fmt(kj*1000/NA,4)} J`)} = ${fmt(nm*1e-9,3)} m = <b>${fmt(nm,3)} nm</b>`)+`That is ${colorAt(nm)} light, so the solution looks ${comp(colorAt(nm))}.`}}
   if(kind==='colorless'){const cl=pick(Object.values(CX).filter(c=>isTM(c)&&dcount(c)===10&&c.ox>0)),col=shuf(Object.values(CX).filter(c=>isFirstRow(c)&&c.unp!==5&&dcount(c)>0&&dcount(c)<10&&c.ox>0&&c.m!==cl.m)).slice(0,3);
    return mc({topic:'Why some complexes are colorless',sec:'19.3',prompt:'Which complex is colorless?',hint:'Color comes from an electron jumping from a lower d level to an empty spot in a higher d level. Which ion has no room to jump?',
     why:`${cl.m}${chg(cl.ox)} is <b>d¹⁰</b>: every d orbital is full, so no d→d jump can absorb visible light. ${cf(cl)} is colorless. (High-spin d⁵ ions such as Mn²⁺ and Fe³⁺ with weak-field ligands are pale, not colorless: each d→d jump would have to flip an electron's spin, which is spin-forbidden, so they absorb only weakly.)`},cf(cl),
@@ -503,7 +516,7 @@ const GEN={
   const CQ=[['In an octahedral complex, which d orbitals are raised to higher energy (e<sub>g</sub>)?','d(z²) and d(x²−y²)',[['d(xy), d(xz) and d(yz)','Those point between the ligands, so they end up lower (t₂g).'],['all five equally','All five rise together only in a perfectly spherical field; in an octahedral field they split.'],['only d(xy)','d(xy) points between the ligands on the x and y axes.']],'Which orbitals point straight at the six ligands on the x, y and z axes?','The ligands sit on the axes. <b>d(z²) and d(x²−y²)</b> point right at them and are repelled most (e<sub>g</sub>).'],
    ['Why are tetrahedral complexes almost always high spin?','Δₜ is small (about 4/9 of Δₒ), smaller than the pairing energy.',[['They have no d electrons.','Many have d electrons, e.g. [CoCl₄]²⁻ is d⁷.'],['Their ligands are always strong field.','Ligand strength is not the reason; geometry is.'],['Tetrahedral complexes cannot have paired electrons.','They can, once a level is half-filled.']],'Only 4 ligands, and none point straight at a d orbital. What does that do to Δ?','With 4 ligands that miss the orbitals, <b>Δₜ ≈ 4/9 Δₒ</b>, almost always less than the pairing energy, so electrons spread out (high spin).'],
    ['A complex is low spin when…','Δₒ is larger than the pairing energy, so electrons pair in t₂g first.',[['Δₒ is smaller than the pairing energy.','That gives high spin: it is cheaper to go up to e<sub>g</sub> than to pair.'],['the metal is d¹⁰.','A d¹⁰ ion has only one possible filling.'],['the complex is tetrahedral.','Tetrahedral complexes are almost always high spin.']],'Compare two energy costs: jumping up Δₒ or pairing up (P).','If Δₒ > P, it costs less to pair in t₂g than to climb to e<sub>g</sub>: <b>low spin</b>.'],
-   ['A strong-field ligand like CN⁻ makes a complex…','absorb shorter-wavelength (higher-energy) light',[['absorb longer-wavelength light','Bigger Δ needs more energy, which is shorter wavelength.'],['colorless','Strong-field complexes are usually colored.'],['high spin','Strong field means large Δₒ, which favors low spin.']],'Strong field → big Δ. E = hc/λ.','Strong-field ligands make <b>Δₒ large</b>, so the complex absorbs higher-energy, shorter-wavelength light (and tends to be low spin).']];
+   ['A strong-field ligand like CN⁻ makes a complex…','absorb shorter-wavelength (higher-energy) light',[['absorb longer-wavelength light','Bigger Δ needs more energy, which is shorter wavelength.'],['colorless','Strong-field complexes are usually colored.'],['high spin','Strong field means large Δₒ, which favors low spin.']],'Strong field → big Δ. <i>E</i> = <i>hc</i>/<i>λ</i>.','Strong-field ligands make <b>Δₒ large</b>, so the complex absorbs higher-energy, shorter-wavelength light (and tends to be low spin).']];
   const [p,a,w,h,y]=pick(CQ);return mc({topic:'Crystal field ideas',sec:'19.3',prompt:p,hint:h,why:y},a,w)}};
 /* pictures (SVG strings, no DOM) */
 function isoSVG(geo,labels,B,M){M=M||'M';const XY=geo==='sq'?[[40,110],[200,110],[120,30],[120,190]]:[[120,26],[120,194],[34,110],[206,110],[72,158],[168,62]];
@@ -526,14 +539,14 @@ function sfTip(q){const t=Number(q.answer.toPrecision(q.sf)),e=String(t).length-
 
 const COURSE_NOTE={};
 const REFERENCE=[
- ['Charge bookkeeping','metal oxidation state + (sum of ligand charges) = charge of the complex. Counter ions outside [ ] balance it.'],
+ ['Charge bookkeeping',EQ('metal oxidation state + (sum of ligand charges) = charge of the complex')+'Counter ions outside [ ] balance it.'],
  ['Common ligands','<table>'+['NH3','H2O','CO','Cl','CN','OH','NO2','en','ox','EDTA'].map(k=>`<tr><td><b>${LIG[k].show.split(' ')[0]}</b></td><td>${LIG[k].n}</td><td>${sgn(LIG[k].q)}</td><td>${LIG[k].dent} bond${LIG[k].dent>1?'s':''}</td></tr>`).join('')+'</table>'],
  ['Naming steps','① cation before anion ② ligands A→Z (ignore prefixes) with di/tri/tetra/penta/hexa, or bis/tris for en ③ metal (+ -ate if the complex is negative: ferrate, cuprate, argentate, aurate; tin → stannate, lead → plumbate) ④ Roman numeral = oxidation state. IUPAC 2005 also writes -ido (chlorido, cyanido).'],
- ['d electrons','d count = group number − oxidation state. Transition metals lose 4s before 3d: Fe²⁺ = [Ar] 3d⁶.'],
+ ['d electrons',EQ('d count = group number − oxidation state')+'Transition metals lose 4s before 3d: Fe²⁺ = [Ar] 3d⁶.'],
  ['Crystal field splitting','Octahedral: t₂g (3, low) and e<sub>g</sub> (2, high), gap Δₒ. Tetrahedral: e (2, low) and t₂ (3, high), Δₜ ≈ 4/9 Δₒ → high spin. Square planar d⁸: low spin, diamagnetic.'],
  ['Spectrochemical series','I⁻ < Br⁻ < Cl⁻ < F⁻ < H₂O < C₂O₄²⁻ < NH₃ < en < NO₂⁻ < CN⁻ (weak → strong). Strong field → big Δ → low spin, absorbs shorter λ.'],
  ['Color wheel','You see the color opposite the one absorbed: red ↔ green, orange ↔ blue, yellow ↔ violet. d⁰ and d¹⁰ ions are colorless. High-spin d⁵ (Mn²⁺, Fe³⁺ with weak-field ligands) is pale: every d→d jump would flip a spin (spin-forbidden), so it absorbs only weakly.'],
- ['Δ from λ','Δ = hc/λ × N<sub>A</sub>. h = 6.626×10⁻³⁴ J·s, c = 2.998×10⁸ m/s, N<sub>A</sub> = 6.022×10²³ /mol; 1 nm = 10⁻⁹ m.']];
+ ['Δ from λ',EQ(`Δ = ${FR(I('hc'),I('λ'))} × ${I('N')}<sub>A</sub>`)+`${I('h')} = 6.626×10⁻³⁴ J·s, ${I('c')} = 2.998×10⁸ m/s, ${I('N')}<sub>A</sub> = 6.022×10²³ /mol; 1 nm = 10⁻⁹ m.`]];
 const TOUR_STEPS=[
  ['#modes','Pick a mode: Name It, Count It, Ligand Lab, Split It, or a 10-question Skill Check with a study plan.'],
  ['#qArea','Answer here. In Split It you tap the orbital boxes to place electrons (empty → ↑ → ↑↓).'],
