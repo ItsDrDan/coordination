@@ -23,7 +23,7 @@ if (fs.existsSync(cpPath)) { vm.runInNewContext(fs.readFileSync(cpPath, 'utf8'),
 const CP = sandbox.window.ChemParse || sandbox.ChemParse;
 if (!CP) { console.error('chemparse.v2.js not found next to this repo (../games/brand)'); process.exit(1); }
 sandbox.fmt = (x, s = 3) => CP.fmt(x, s);
-vm.runInNewContext(settings + core + '\n;Object.assign(globalThis,{CX,LIG,MET,CTR,SALTS,ITEMS,GEN,LEVELS,SERIES,COLORS,NM,READ,VIDEO_FOR,OCT,SQ,itemF,ionF,isoSVG,fillKey,spinUsed,kJfromNm,nmFromkJ});', sandbox);
+vm.runInNewContext(settings + core + '\n;Object.assign(globalThis,{CX,LIG,MET,CTR,SALTS,ITEMS,GEN,LEVELS,SERIES,COLORS,NM,READ,VIDEO_FOR,OCT,SQ,itemF,ionF,isoSVG,fillKey,spinUsed,kJfromNm,nmFromkJ,sfAmbigOK,sfTip});', sandbox);
 const G = sandbox;
 
 let fails = 0, checks = 0; const seenFail = new Set();
@@ -54,9 +54,9 @@ function model(geom, d, spin) { const [en, P] = E[geom][spin], occ = en.map(() =
   for (let e = 0; e < d; e++) { let best = -1, cost = 1e9; en.forEach((x, i) => { if (occ[i] < 2) { const c = x + (occ[i] ? P : 0); if (c < cost - 1e-9) { cost = c; best = i; } } }); occ[best]++; }
   return { occ, unp: occ.filter(v => v === 1).length };
 }
-/* spin from scratch: 2nd/3rd-row metals low; CN⁻, NO₂⁻, CO, en, EDTA strong; NH₃ strong toward a 3+ ion; else high */
-const strong = new Set(['CN', 'NO2', 'CO', 'en', 'EDTA']);
-const spin2 = c => Z[c.m] > 36 ? 'low' : c.L.some(([k]) => strong.has(k)) ? 'low' : (c.L.some(([k]) => k === 'NH3') && c.ox >= 3) ? 'low' : 'high';
+/* spin from scratch: 2nd/3rd-row metals low; CN⁻, NO₂⁻, CO, en strong; NH₃ or EDTA⁴⁻ (N + O donors, not strong field) low only toward a 3+ ion; else high */
+const strong = new Set(['CN', 'NO2', 'CO', 'en']);
+const spin2 = c => Z[c.m] > 36 ? 'low' : c.L.some(([k]) => strong.has(k)) ? 'low' : (c.L.some(([k]) => k === 'NH3' || k === 'EDTA') && c.ox >= 3) ? 'low' : 'high';
 const spinFor = c => c.geom === 'tet' ? 'high' : c.geom === 'sq' ? 'low' : (dOf(c.m, c.ox) >= 4 && dOf(c.m, c.ox) <= 7 ? spin2(c) : 'high');
 const unp2 = c => c.geom === 'lin' ? 0 : model(c.geom, dOf(c.m, c.ox), spinFor(c)).unp;
 
@@ -162,8 +162,13 @@ function verify(q, mode) {
     case 'Coordination number': { const it = itemFromText(q.prompt); ok(it && a === String(it.c.L.reduce((s, [k, n]) => s + L2[k][1] * n, 0)), 'CN ' + P); break; }
     case 'Oxidation state of the metal': { const it = itemFromText(q.prompt); let qc = it.ctr ? -C2[it.ctr.k][0] * it.ctr.n : null;
       if (qc == null) { const m = P.match(/\]([⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻])?/); qc = m[1] ? supToNum(m[1]) : 0; }
-      const lig = it.c.L.reduce((s, [k, n]) => s + L2[k][0] * n, 0); ok(a === sgnS(qc - lig), `ox ${P} → ${a}`); break; }
-    case 'd-electron count': { const it = itemFromText(q.prompt); ok(a === dS(dOf(it.c.m, it.c.ox)), `d count ${P} → ${a}`); break; }
+      const lig = it.c.L.reduce((s, [k, n]) => s + L2[k][0] * n, 0); ok(a === sgnS(qc - lig), `ox ${P} → ${a}`);
+      /* v1.2: with only neutral ligands, no reason may say the ligands carry negative charge */
+      if (lig === 0 && it.c.L.every(([k]) => L2[k][0] === 0)) ok(Object.values(q.whyNot).every(w => !/ligands carry the negative/.test(w)), `ox reason: neutral ligands ${P}`); break; }
+    case 'd-electron count': { const it = itemFromText(q.prompt), d = dOf(it.c.m, it.c.ox); ok(a === dS(d), `d count ${P} → ${a}`);
+      /* v1.2: the "took from 3d first" distractor is d − (4s electrons): 1 for Cr and Cu (4s¹), 2 for the other first-row metals */
+      const s4 = it.c.m === 'Cr' || it.c.m === 'Cu' ? 1 : 2;
+      for (const [o, w] of Object.entries(q.whyNot)) if (/from 3d instead of 4s/.test(w)) ok(o === dS(d - s4) && w.includes(s4 === 1 ? '4s¹' : '4s²'), `3d-first distractor ${P} → ${o}`); break; }
     case 'Ion electron configuration': { const m = P.match(/of ([A-Z][a-z]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻])/); ok(a === '[Ar] 3' + dS(dOf(m[1], supToNum(m[2]))), `config ${P} → ${a}`); break; }
     case 'Charge of a complex ion': { const m = P.match(/^A (?:([A-Z][a-z]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻]) ion|neutral ([A-Z][a-z]?) atom) bonds to (\d+) (.+?) ligands?\./);
       const ox = m[2] ? supToNum(m[2]) : 0, k = SHOW[m[5]]; ok(k, 'charge: ligand ' + m[5]); ok(a === sgnS(ox + (+m[4]) * L2[k][0]), `charge ${P} → ${a}`); break; }
@@ -201,13 +206,32 @@ function verify(q, mode) {
     case 'Wavelength and color': { const nm = +P.match(/at (\d+) nm/)[1]; ok(nm % 10 !== 0 && a === comp2[band(nm)], `nm ${nm} → ${a}`); break; }
     case 'Δ from wavelength': { const nm = +P.match(/at (\d+) nm/)[1]; ok(Math.abs(q.answer / kJ(nm) - 1) < 5e-4, 'Δ from λ ' + nm); break; }
     case 'Wavelength from Δ': { const kj = +P.match(/= (\d+) kJ/)[1]; ok(Math.abs(q.answer / (h * cl * NA / (kj * 1000) * 1e9) - 1) < 5e-4, 'λ from Δ ' + kj); break; }
-    case 'Why some complexes are colorless': { const its = q.options.map(o => byF.get(o)); ok(dOf(byF.get(a).c.m, byF.get(a).c.ox) === 10 && its.filter(i => i !== byF.get(a)).every(i => { const d = dOf(i.c.m, i.c.ox); return d > 0 && d < 10 && unp2(i.c) !== 5; /* high-spin d5 is spin-forbidden: nearly colorless */ }), 'colorless ' + q.options); break; }
+    case 'Why some complexes are colorless': { ok(!/complex ion/.test(P), 'colorless prompt says complex ion'); ok(/spin-forbidden/.test(q.why), 'colorless why lacks the high-spin d⁵ note'); const its = q.options.map(o => byF.get(o)); ok(dOf(byF.get(a).c.m, byF.get(a).c.ox) === 10 && its.filter(i => i !== byF.get(a)).every(i => { const d = dOf(i.c.m, i.c.ox); return d > 0 && d < 10 && unp2(i.c) !== 5; /* high-spin d5 is spin-forbidden: nearly colorless */ }), 'colorless ' + q.options); break; }
     case 'Ligand concepts': case 'Crystal field ideas': break;   /* fixed items, written and reviewed by hand */
     default: ok(false, 'no re-derivation for topic ' + T);
   }
+  if (q.type === 'mc' && /shorter wavelength/.test(P)) ok(q.options.every(o => !byF.get(o) || unp2(byF.get(o).c) !== 5), 'shorter-wavelength asked about high-spin d⁵ ' + q.options);
+  if (/EDTA⁴⁻ is a strong-field/.test(q.why + Object.values(q.whyNot || {}).join(' '))) ok(false, 'EDTA called strong field');
+  if (q.type === 'num') checkSF(q, T);
   if (q.type === 'num') { const sh = CP.fmt(q.answer, q.sf); ok(CP.sfCount(sh) === q.sf && Math.abs(CP.parseValue(sh) / q.answer - 1) < (q.tol || 0.01), `${T}: shown answer ${sh} would not pass`);
     for (const s of P.match(/\d+(?= (nm|kJ))/g) || []) ok(CP.sfCount(s) === 3, `${T}: given value ${s} is not 3 sig figs`); }
   if (q.type === 'split') { ok(q.key.reduce((x, y) => x + y, 0) === q.d, 'split key total'); }
+}
+/* v1.2 accept-both sig figs: same gate as check() in index.html */
+function grade(q, raw) { const v = CP.parseValue(raw); if (isNaN(v)) return 'nan';
+  const target = Number(q.answer.toPrecision(q.sf));
+  if (Math.abs(v - q.answer) > Math.max(Math.abs(q.answer) * (q.tol ?? 0.01), 1e-9) && Math.abs(v - target) > Math.abs(target) * 1e-9) return 'wrong';
+  if (CP.sfCount(raw) !== q.sf && !G.sfAmbigOK(raw, q)) return 'sf'; return 'right'; }
+let ambig = 0;
+function checkSF(q, T) { const t = Number(q.answer.toPrecision(q.sf)), sh = CP.fmt(q.answer, q.sf);
+  ok(grade(q, sh) === 'right', `${T}: course form ${sh} not right`);
+  if (t % 10 === 0) { ambig++; const e = String(t).length - 1, sci = (t / 10 ** e).toFixed(q.sf - 1);
+    for (const r of [String(t), t + '.', sci + '×10' + String(e).replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]), sci + 'E' + e, ' ' + t + ' ']) ok(grade(q, r) === 'right', `${T}: ${r} for ${q.answer} not right`);
+    ok(grade(q, (t / 10 ** e) + 'E' + e) === (String(t / 10 ** e).replace('.', '').length === q.sf ? 'right' : 'sf'), `${T}: short sci form graded wrong`);
+    const tip = stripTags(G.sfTip(q)); ok(tip.includes(t + '.') && tip.includes(sci + '×10'), `${T}: sf tip ${tip}`);
+    for (const m of [1.1, 0.9, 10]) ok(grade(q, String(Math.round(t * m))) === 'wrong', `${T}: wrong value ${Math.round(t * m)} accepted`);
+  } else { ok(!G.sfAmbigOK(String(Math.round(t)), q) || String(Math.round(t)) === sh, `${T}: ambiguity used on ${sh}`);
+    const r1 = Number(q.answer.toPrecision(q.sf - 1)); if (r1 % 1 === 0 && r1 !== t) ok(grade(q, String(r1)) !== 'right', `${T}: ${r1} (fewer sig figs) accepted for ${sh}`); }
 }
 const KINDS = { name: ['toName', 'toFormula'], count: ['cn', 'ox', 'd', 'config', 'charge', 'agcl', 'ions'], ligand: ['dent', 'chelate', 'iso', 'count', 'optical', 'concept'],
   split: ['fill', 'unp', 'spin', 'mag', 'series', 'compare', 'wheel', 'nm', 'calc', 'colorless', 'concept'] };
@@ -220,5 +244,6 @@ for (const [mode, kinds] of Object.entries(KINDS)) {
 const named = new Set(); for (let i = 0; i < 20000; i++) { const q = G.GEN.name(); named.add(q.answer); }
 ok(G.ITEMS.every(it => named.has(it.name) || named.has(G.itemF(it))), 'some items never appear in Name It');
 console.log(Object.entries(topics).map(([t, n]) => `  ${t}: ${n}`).join('\n'));
+console.log(`  (trailing-zero answers checked for accept-both: ${ambig})`);
 console.log(`\n${made} questions, ${checks} checks, ${fails} failed`);
 process.exit(fails ? 1 : 0);

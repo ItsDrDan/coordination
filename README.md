@@ -2,7 +2,9 @@
 
 Study game for CHEM 1B, matched to OpenStax *Chemistry 2e* Chapter 19 (19.1 transition metals, 19.2 coordination chemistry, 19.3 spectroscopic and magnetic properties). Live at https://itsdrdan.github.io/coordination/ (after it is published).
 
-Current version: 1.0
+Current version: 1.2
+
+- 1.2 (2026-12-08, review fixes): typed Δ/λ answers that round to a multiple of 10 (200, 130) count as right typed plainly ("200") or with sig figs shown ("200.", 2.00×10²), as in Dose Right 1.5; a 📝 tip then shows how to write all 3 sig figs. The "took from 3d first" distractor is d − (4s electrons), so Cr and Cu (4s¹) get the right wrong answer. Oxidation-state reason fits complexes with only neutral ligands. [Co(EDTA)]⁻ low spin is explained by Co³⁺, not by calling EDTA strong field. High-spin d⁵ is explained as pale (spin-forbidden), and wavelength questions skip it. "Complex" for neutral species; a better cisplatin hint.
 
 - `index.html`: the whole game (standalone). Built from `Study Games/game-template.html`; loads the shared `chemparse.v2.js`, `tour.v2.js`, `games/track.js`, `present.js`, `icons.js`, `embed.js` (Canvas height + `ddView`) and `party.v1.js`.
 - Modes:
