@@ -344,10 +344,13 @@ const HCtxt='<span class="nw">(6.626×10⁻³⁴ J·s)</span><span class="nw">(2
 const nm1=s=>s[0].toUpperCase()+s.slice(1);
 function mc(o,ans,wrong,base){/* wrong = [[text, why it is wrong]…]: keeps 3 different ones */const seen=new Set([ans]),w=[];for(const [t,y] of wrong){if(t==null||seen.has(t))continue;seen.add(t);w.push([t,y]);if(w.length===(base||3))break}
  const whyNot={};w.forEach(([t,y])=>whyNot[t]=y);return Object.assign({type:'mc',options:shuf([ans,...w.map(x=>x[0])]),answer:ans,whyNot},o)}
-function oxWork(it){const c=it.c,q=charge(c);let s='';
+/* setup=true: the equation without its solution, for why-nots (so a wrong pick never shows the answer) */
+function oxWork(it,setup){const c=it.c,q=charge(c);let s='';
  if(it.ctr){const T=CTR[it.ctr.k];s+=`${it.ctr.n} ${T.ion} ${it.ctr.n>1?'ions give':'ion gives'} ${sgn(T.q*it.ctr.n)}, so the complex ion is ${cf(c)} (charge ${sgn(q)}). `}
  const terms=c.L.filter(([k])=>LIG[k].q).map(([k,n])=>`${n}(${sgn(LIG[k].q)})`),neu=c.L.filter(([k])=>!LIG[k].q).map(([k])=>LIG[k].f);
- return s+(neu.length?neu.join(' and ')+(neu.length>1?' are':' is')+' neutral. ':'')+(terms.length?`Call the metal's charge ${I('x')}:`:`So the metal's charge ${I('x')} is the complex's charge:`)+EQ(terms.length?`${I('x')} + ${terms.join(' + ')} = ${sgn(q)}, so ${I('x')} = <b>${sgn(c.ox)}</b>`:`${I('x')} = <b>${sgn(c.ox)}</b>`)}
+ const lead=s+(neu.length?neu.join(' and ')+(neu.length>1?' are':' is')+' neutral. ':'');
+ if(setup)return lead+(terms.length?`Call the metal's charge ${I('x')} and solve:`+EQ(`${I('x')} + ${terms.join(' + ')} = ${sgn(q)}`):`So what must the metal's charge ${I('x')} be to give the complex its charge of ${sgn(q)}?`);
+ return lead+(terms.length?`Call the metal's charge ${I('x')}:`:`So the metal's charge ${I('x')} is the complex's charge:`)+EQ(terms.length?`${I('x')} + ${terms.join(' + ')} = ${sgn(q)}, so ${I('x')} = <b>${sgn(c.ox)}</b>`:`${I('x')} = <b>${sgn(c.ox)}</b>`)}
 const ligList=c=>[...c.L].sort((a,b)=>LIG[a[0]].n<LIG[b[0]].n?-1:1).map(([k,n])=>`${n} ${LIG[k].f} → ${ligName(k,n,{})}`).join('; ');
 function nameWhy(it){const c=it.c,q=charge(c);
  return `① ${oxWork(it)} ② Ligands in alphabetical order (ignore di-, tri-…): ${ligList(c)}. ③ ${q<0?`The complex is an anion, so the metal ends in <b>-ate</b>: ${MET[c.m].a}.`:q>0?'The complex is a cation, so keep the plain metal name.':'The complex is neutral: plain metal name, and no "ion".'} Add the Roman numeral (${ROMAN[c.ox]}).${it.ctr?` ④ ${CTR[it.ctr.k].q>0?'Cation first, then the complex anion.':'Complex cation first, then the anion.'}`:''}<br>Name: <b>${it.name}</b>`}
@@ -359,8 +362,8 @@ function nameWrongs(it){const c=it.c,q=charge(c),M=MET[c.m],w=[];
  if(c.L.some(([k])=>LIG[k].raw&&['NH3','H2O','Cl','CN','F','OH','NO2','ox','Br','I'].includes(k)))w.push([itemName(it,{raw:1}),'Inside a complex, NH₃ is "ammine", H₂O is "aqua", and negative ligands end in -o (chloro, cyano, oxalato).']);
  if(c.L.some(([k,n])=>LIG[k].cx&&n>1))w.push([itemName(it,{simplePre:1}),'For a ligand whose name already has a number in it (ethylenediamine), use bis-, tris- and parentheses.']);
  if(it.ctr&&it.ctr.n>1)w.push([itemName(it,{ctrPre:1}),'Counter ions get no number prefix: the charges already tell you how many.']);
- if(c.ox>0)w.push([itemName(it,{ox:c.ox+1}),`Check the oxidation state: ${oxWork(it).replace(/<\/?b>/g,'')}`]);
- if(c.ox>1)w.push([itemName(it,{ox:c.ox-1}),`Check the oxidation state: ${oxWork(it).replace(/<\/?b>/g,'')}`]);
+ if(c.ox>0)w.push([itemName(it,{ox:c.ox+1}),`Check the oxidation state: ${oxWork(it,1)}`]);
+ if(c.ox>1)w.push([itemName(it,{ox:c.ox-1}),`Check the oxidation state: ${oxWork(it,1)}`]);
  const [k0,n0]=c.L[0];if(n0<6&&!LIG[k0].cx)w.push([itemName(it,{cnt:{[k0]:n0+1}}),`Count the ${LIG[k0].f} ligands again: there ${n0>1?'are':'is'} ${n0}.`]);
  return shuf(w)}
 function formulaWrongs(it){const c=it.c,q=charge(c),w=[];
@@ -385,18 +388,18 @@ const GEN={
   if(kind==='ox'){const it=pick(ITEMS),c=it.c,q=charge(c);
    return mc({topic:'Oxidation state of the metal',sec:'19.2',video:'roman',prompt:`What is the oxidation state of ${c.m} in <b>${F(it)}</b>?`,hint:`${it.ctr?'First use the counter ions to find the charge of the complex ion. ':''}Then: metal + (sum of ligand charges) = charge of the complex. NH₃, H₂O, CO and en are neutral; Cl⁻, CN⁻, OH⁻ are −1; ox is −2; EDTA is −4.`,why:oxWork(it)},sgn(c.ox),
     [[sgn(q),q!==c.ox?`${sgn(q)} is the charge of the whole complex. Subtract the ligand charges to get the metal's charge.`:''],[sgn(-q),c.L.every(([k])=>LIG[k].q===0)?`Watch the sign: ${c.L.map(([k])=>LIG[k].show.split(' ')[0]).join(' and ')} ${c.L.length>1?'are':'is'} neutral, so the metal's charge is the complex's charge (${sgn(q)}).`:'Watch the signs: the anion ligands carry the negative charge; the metal ion is positive (or zero).'],
-     ...[1,-1,2,-2,3].map(x=>[c.ox+x>=0&&c.ox+x<=8?sgn(c.ox+x):null,`Check: ${oxWork(it).replace(/<\/?b>/g,'')}`])])}
+     ...[1,-1,2,-2,3].map(x=>[c.ox+x>=0&&c.ox+x<=8?sgn(c.ox+x):null,`Check: ${oxWork(it,1)}`])])}
   if(kind==='d'){const it=pick(ITEMS.filter(x=>isTM(x.c))),c=it.c,d=dcount(c),M=MET[c.m];
    return mc({topic:'d-electron count',sec:'19.1',video:'config',prompt:`How many d electrons does the metal ion have in <b>${F(it)}</b>?`,hint:`Find ${c.m}'s oxidation state, then d electrons = group number − oxidation state. (${c.m} is in group ${M.g}.)`,
     why:`${oxWork(it)} ${c.m} is in group ${M.g}, so for ${c.m}${c.ox?chg(c.ox):'(0)'}:`+EQ(`${M.g} − ${c.ox} = ${d} d electrons: <b>d${supn(d)}</b>`)+`${isFirstRow(c)&&c.ox?`That is [Ar] 3d${supn(d)}: the 4s electrons leave first.`:''}`},'d'+supn(d),
     [['d'+supn(M.g),c.ox?`d${supn(M.g)} is the neutral atom's count. Subtract the oxidation state (${sgn(c.ox)}).`:''],isFirstRow(c)&&c.ox>=M.s&&M.s>0&&d-M.s>=0?['d'+supn(d-M.s),`That takes ${M.s===1?'an electron':M.s+' electrons'} from 3d instead of 4s. Neutral ${c.m} is [Ar] ${M.s===1?'4s¹':'4s²'} 3d${supn(M.g-M.s)}; transition metals lose their 4s electron${M.s>1?'s':''} first, then 3d.`]:[null],
-     [M.g-charge(c)>=0&&M.g-charge(c)<=10?'d'+supn(M.g-charge(c)):null,M.g-charge(c)!==d?'You subtracted the charge of the whole complex. Use the metal\'s oxidation state instead.':''],...[1,2,-1,3,-2].map(x=>d+x>=0&&d+x<=10?['d'+supn(d+x),`Use group number − oxidation state: ${M.g} − ${c.ox} = ${d}.`]:[null])])}
+     [M.g-charge(c)>=0&&M.g-charge(c)<=10?'d'+supn(M.g-charge(c)):null,M.g-charge(c)!==d?'You subtracted the charge of the whole complex. Use the metal\'s oxidation state instead.':''],...[1,2,-1,3,-2].map(x=>d+x>=0&&d+x<=10?['d'+supn(d+x),`Use group number − oxidation state: work out ${M.g} − ${c.ox}.`]:[null])])}
   if(kind==='config'){const c=pick(Object.values(CX).filter(c=>isFirstRow(c)&&c.ox>0)),M=MET[c.m],d=dcount(c),nd=M.g-M.s;
    const sh=(s,dd)=>`[Ar] ${s?'4s'+supn(s)+' ':''}3d${supn(dd)}`,ion=c.m+chg(c.ox);
    return mc({topic:'Ion electron configuration',sec:'19.1',video:'config',prompt:`What is the electron configuration of ${ion}, the metal ion in ${cf(c)}?`,hint:`Write neutral ${c.m} first (${sh(M.s,nd)}). Ions of transition metals lose their 4s electrons before 3d.`,
     why:`Neutral ${c.m} is ${sh(M.s,nd)}. ${ion} loses ${c.ox} electron${c.ox>1?'s':''}: the 4s ones first. ${ion} = <b>${sh(0,d)}</b> (d${supn(d)}).`},sh(0,d),
     [[nd-c.ox>=0?sh(M.s,nd-c.ox):null,'That takes the electrons from 3d. The 4s electrons (highest n) always leave first.'],[sh(M.s,nd),`That is neutral ${c.m}. The ion has ${c.ox} fewer electron${c.ox>1?'s':''}.`],
-     [d+1<=10?sh(0,d+1):null,`Count again: group ${M.g} − ${c.ox} = ${d} d electrons.`],[d-1>=0?sh(0,d-1):null,`Count again: group ${M.g} − ${c.ox} = ${d} d electrons.`],[sh(1,d-1>=0?d-1:0),'The ion keeps no 4s electrons.']])}
+     [d+1<=10?sh(0,d+1):null,`Count again: ${c.m} is in group ${M.g}, so work out ${M.g} − ${c.ox} for the d electrons.`],[d-1>=0?sh(0,d-1):null,`Count again: ${c.m} is in group ${M.g}, so work out ${M.g} − ${c.ox} for the d electrons.`],[sh(1,d-1>=0?d-1:0),'The ion keeps no 4s electrons.']])}
   if(kind==='charge'){const c=pick(Object.values(CX).filter(c=>c.L.length===1)),[k,n]=c.L[0],q=charge(c),L=LIG[k],ion=c.m+(c.ox?chg(c.ox):'');
    return mc({topic:'Charge of a complex ion',sec:'19.2',prompt:`${c.ox?'A '+ion+' ion':'A neutral '+c.m+' atom'} bonds to ${n} ${L.show} ligand${n>1?'s':''}. What is the charge of the complex?`,hint:'Charge of the complex = metal\'s charge + (number of ligands × ligand charge).',
     why:EQ(`${sgn(c.ox)} + ${n}(${sgn(L.q)}) = <b>${sgn(q)}</b>`)+`So the complex is ${cf(c)}.`},sgn(q),
