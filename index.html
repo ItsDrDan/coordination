@@ -284,6 +284,17 @@ const SALTS=[['K',3,'c4','potassium hexacyanoferrate(III)'],['K',4,'c3','potassi
  ['NO3',2,'c7','hexaaquacopper(II) nitrate'],['K',2,'c55','potassium hexachlorostannate(IV)'],['Na',2,'c56','sodium hexahydroxostannate(IV)'],
  ['K',2,'c57','potassium hexachloroplumbate(IV)'],['K',2,'c58','potassium hexahydroxoplumbate(IV)']];
 
+/* v1.7 structural isomers. LINK: g = how the ligand is written (donor atom first), d = donor atom, n = ligand name; all are 2+ ions of M(III) */
+const LINK=[{m:'Co',mn:'cobalt',ate:'cobaltate',core:'pentaammine',cf:'(NH₃)₅',lig:'NO₂⁻',g:['NO₂','ONO'],d:['N','O'],n:['nitro','nitrito']},
+ {m:'Cr',mn:'chromium',ate:'chromate',core:'pentaaqua',cf:'(H₂O)₅',lig:'NO₂⁻',g:['NO₂','ONO'],d:['N','O'],n:['nitro','nitrito']},
+ {m:'Co',mn:'cobalt',ate:'cobaltate',core:'pentaammine',cf:'(NH₃)₅',lig:'SCN⁻',g:['SCN','NCS'],d:['S','N'],n:['thiocyanato','isothiocyanato']},
+ {m:'Fe',mn:'iron',ate:'ferrate',core:'pentaaqua',cf:'(H₂O)₅',lig:'SCN⁻',g:['SCN','NCS'],d:['S','N'],n:['thiocyanato','isothiocyanato']}];
+const linkF=(P,i)=>`[${P.m}${P.cf}(${P.g[i]})]²⁺`,linkName=(P,ln,o)=>{o=o||{};return P.core+ln+(o.ate?P.ate:P.mn)+'('+(o.ox||'III')+') ion'};
+/* IONISO: [isomer 1, ion outside it, isomer 2, ion outside it] (OpenStax 19.2) */
+const IONISO=[['[Co(NH₃)₅Br]SO₄','SO4','[Co(NH₃)₅(SO₄)]Br','Br'],['[Co(NH₃)₅Cl]SO₄','SO4','[Co(NH₃)₅(SO₄)]Cl','Cl'],['[Cr(NH₃)₅Cl]SO₄','SO4','[Cr(NH₃)₅(SO₄)]Cl','Cl'],
+ ['[Pt(NH₃)₄Cl₂]Br₂','Br','[Pt(NH₃)₄Br₂]Cl₂','Cl'],['[Co(en)₂Cl₂]Br','Br','[Co(en)₂ClBr]Cl','Cl']];
+const ION={Cl:'Cl⁻',Br:'Br⁻',SO4:'SO₄²⁻'},PPT={Cl:'white AgCl precipitate with AgNO₃ only',Br:'cream AgBr precipitate with AgNO₃ only',SO4:'white BaSO₄ precipitate with BaCl₂ only'},
+ PPTw={Cl:'a white precipitate with AgNO₃(aq) and none with BaCl₂(aq)',Br:'a cream precipitate with AgNO₃(aq) and none with BaCl₂(aq)',SO4:'a white precipitate with BaCl₂(aq) and none with AgNO₃(aq)'};
 /* ---------- derived values ---------- */
 const charge=c=>c.ox+c.L.reduce((s,[k,n])=>s+LIG[k].q*n,0);
 const cnum=c=>c.L.reduce((s,[k,n])=>s+LIG[k].dent*n,0);
@@ -464,7 +475,7 @@ const GEN={
   return mc({topic:'Ions in solution',sec:'19.2',video:'ions',prompt:`How many ions form per formula unit when <b>${F(it)}</b> dissolves in water?`,hint:'The complex ion (everything in the brackets) stays together as ONE ion. Count it plus the counter ions.',
    why:`It dissociates like this:`+EQ(`${F(it)}(s) → ${T.q>0?`${it.ctr.n>1?it.ctr.n+' ':''}${T.ion}(aq) + ${cf(c)}(aq)`:`${cf(c)}(aq) + ${it.ctr.n>1?it.ctr.n+' ':''}${T.ion}(aq)`}`)+`1 complex ion + ${it.ctr.n} ${T.ion} = <b>${n} ions</b>. The ligands stay bonded to the metal.`},String(n),
    [[al?String(n+al):null,'The ligands stay bonded to the metal: the whole bracket is one ion.'],[String(it.ctr.n),'Don\'t forget the complex ion itself.'],['1','The counter ions separate from the complex ion.'],...[2,3,4,5].map(x=>[String(x),`1 complex ion + ${it.ctr.n} ${T.ion}.`])])},
- ligand(sub){const kind=sub||pick(['dent','dent','chelate','iso','iso','iso','count','optical','concept','concept']);
+ ligand(sub){const kind=sub||pick(['dent','dent','chelate','iso','iso','iso','count','optical','concept','concept','link','link','ioniso','ioniso','isotype']);
   if(kind==='dent'){const opts=[['monodentate (1 bond)',1],['bidentate (2 bonds)',2],['tetradentate (4 bonds)',4],['hexadentate (6 bonds)',6]];
    const L=pick([['NH3'],['H2O'],['Cl'],['CN'],['CO'],['en'],['en'],['ox'],['ox'],['EDTA'],['EDTA'],['por']]),[k]=L;
    const P=k==='por'?{show:'porphyrin (the ring in heme)',dent:4,don:'4 N'}:LIG[k],ans=opts.find(o=>o[1]===P.dent)[0];
@@ -502,6 +513,44 @@ const GEN={
    const y=pick(OPT.filter(o=>o[1])),n3=shuf(OPT.filter(o=>!o[1])).slice(0,3);
    return mc({topic:'Optical isomers',sec:'19.2',video:'chiral',prompt:'Which complex has optical isomers (a non-superimposable mirror image)?',hint:'Look for chelate rings arranged like a propeller (M(AA)₃ or cis-M(AA)₂B₂). Flat (square planar) complexes and ones with a mirror plane are never chiral.',
     why:`<b>${y[0]}</b>: ${y[2]} The two mirror-image forms are enantiomers; they rotate plane-polarized light in opposite directions.`},y[0],n3.map(o=>[o[0],o[2]]))}
+  /* v1.7: structural isomers (OpenStax 19.2). Linkage: the donor atom is written first, next to the metal: (NO₂) N-bonded nitro, (ONO) O-bonded nitrito, (SCN) S-bonded thiocyanato, (NCS) N-bonded isothiocyanato */
+  if(kind==='link'){const t=pick(['don','don','name','name','which']);
+   if(t==='which'){const y=pick(['NO₂⁻','SCN⁻']),YD={'NO₂⁻':'N or O','SCN⁻':'S or N'};
+    const NO=[['NH₃','NH₃ can only bond through N.'],['H₂O','H₂O can only bond through O.'],['Cl⁻','Cl⁻ has only one atom to bond through.'],['F⁻','F⁻ has only one atom to bond through.'],
+     ['en (H₂NCH₂CH₂NH₂)','en bonds through two N atoms at once (bidentate), but both are N: there is no choice of donor atom.'],['ox²⁻ (C₂O₄²⁻)','Oxalate bonds through two O atoms; it has no other kind of donor atom.']];
+    return mc({topic:'Linkage isomers',sec:'19.2',prompt:'Which ligand can form <b>linkage isomers</b>?',hint:'A linkage isomer changes WHICH atom of the ligand bonds to the metal. Look for a ligand with lone pairs on two different kinds of atoms.',
+     why:`<b>${y}</b> can bond to the metal through ${YD[y]} (one at a time), so the same complex can exist in two forms: linkage isomers.`},y,shuf(NO))}
+   const P=pick(LINK),i=rnd(0,1),j=1-i,f=linkF(P,i),of=linkF(P,j),g=P.g[i],nm=linkName(P,P.n[i]);
+   if(t==='don'){const opts=P.lig==='NO₂⁻'?[['N'],['O'],['both N and O at once','NO₂⁻ is monodentate here: it bonds through one atom at a time.']]:[['S'],['N'],['C','C is the middle atom of SCN⁻ and has no lone pair to donate.'],['both S and N at once','SCN⁻ is monodentate here: it bonds through one atom at a time.']];
+    return mc({topic:'Linkage isomers',sec:'19.2',prompt:`In <b>${f}</b>, which atom of the ${P.lig} ligand is bonded to ${P.m}?`,hint:`In a formula, the ligand's donor atom is written first, right next to the metal. Compare ${f} with ${of}.`,
+     why:`(${g}) is written with ${P.d[i]} first, so ${P.lig} bonds through <b>${P.d[i]}</b>. In a name it is <b>${P.n[i]}</b>. Its linkage isomer, ${of}, bonds through ${P.d[j]} (${P.n[j]}).`},P.d[i],
+     opts.filter(o=>o[0]!==P.d[i]).map(o=>[o[0],o[1]||`Bonding through ${P.d[j]} is the other linkage isomer, written (${P.g[j]}). Which atom is written first in (${g})?`]))}
+   return mc({topic:'Linkage isomers',sec:'19.2',video:'roman',prompt:`Name <b>${f}</b>.`,hint:`Ligands A→Z, then the metal and its oxidation state. N-bonded NO₂⁻ is nitro and O-bonded (ONO) is nitrito; S-bonded SCN⁻ is thiocyanato and N-bonded (NCS) is isothiocyanato.`,
+    why:`The ${P.lig} is written (${g}), bonded through ${P.d[i]}: <b>${P.n[i]}</b>. Oxidation state:`+EQ(`${I('x')} + 5(0) + (−1) = +2, so ${I('x')} = +3`)+`<b>${nm}</b>. The cation keeps the plain metal name (no -ate).`},nm,
+    [[linkName(P,P.n[j]),`"${P.n[j]}" is ${P.lig} bonded through ${P.d[j]}, written (${P.g[j]}) as in ${of}. Which atom comes first in (${g})?`],
+     [linkName(P,P.n[i],{ate:1}),'The complex is a cation (2+), so the metal keeps its plain name: -ate is only for negative complexes.'],
+     [linkName(P,P.n[i],{ox:'II'}),`(II) is the charge of the whole ion, not the metal. Solve ${I('x')} + 5(0) + (−1) = +2 for ${P.m}.`]])}
+  /* Ionization isomers: the ion outside the brackets is free in water; the one inside is bonded to the metal */
+  if(kind==='ioniso'){const P=pick(IONISO),i=rnd(0,1),j=1-i,f=P[2*i],out=P[2*i+1],ins=P[2*j+1],m=f.match(/^\[([A-Z][a-z]?)/)[1];
+   if(Math.random()<.5){const opts=['Cl','Br','SO4'].map(k=>[k,'A '+PPT[k]]);
+    return mc({topic:'Ionization isomers',sec:'19.2',video:'ions',prompt:`<b>${f}</b> is dissolved in water and split into two test tubes. AgNO₃(aq) is added to one and BaCl₂(aq) to the other. What do you see?`,hint:'Only ions outside the brackets are free in solution. Ag⁺ precipitates Cl⁻ (white AgCl) and Br⁻ (cream AgBr); Ba²⁺ precipitates SO₄²⁻ (white BaSO₄).',
+     why:`Only the ${ION[out]} outside the brackets is free in solution, so you see <b>a ${PPT[out]}</b>. The ${ION[ins]} inside the brackets is bonded to ${m} and does not react. Its ionization isomer, ${P[2*j]}, gives the other result.`},'A '+PPT[out],
+     [...opts.filter(([k])=>k===ins).map(([,t])=>[t,`The ${ION[ins]} is inside the brackets, bonded to ${m}: it is not free to precipitate. Look at the ion outside the brackets.`]),
+      ['A precipitate in both tubes',`Each ion is either inside or outside the brackets, never both. The one bonded to ${m} cannot react, so only one tube changes.`],
+      ['No precipitate in either tube','The ion outside the brackets is free in solution, so it can precipitate.'],
+      ...opts.filter(([k])=>k!==ins&&k!==out).map(([k,t])=>[t,`There is no ${ION[k]} in this compound.`])])}
+   return mc({topic:'Ionization isomers',sec:'19.2',video:'ions',prompt:`A compound is either ${P[0]} or ${P[2]}. Its solution gives ${PPTw[out]}. Which is it?`,hint:'Only an ion outside the brackets is free to precipitate. Which ion made this precipitate? Find the isomer that has it outside.',
+    why:`${PPTw[out][0].toUpperCase()+PPTw[out].slice(1)} means free ${ION[out]} in solution, so ${ION[out]} is outside the brackets: <b>${f}</b>. In ${P[2*j]} the ${ION[out]} is bonded to ${m} and cannot precipitate.`},f,
+    [[P[2*j],`In this isomer the ${ION[out]} is inside the brackets, bonded to ${m}, so it cannot precipitate.`],['They give the same test results.','They are different compounds: each has a different ion outside the brackets, free in solution.']])}
+  if(kind==='isotype'){const ty=pick(['linkage','linkage','ionization','ionization','geometric','optical']);let pair,extra='';
+   if(ty==='linkage'){const P=pick(LINK);pair=`${linkF(P,0)} and ${linkF(P,1)}`;extra=`The ${P.lig} bonds through ${P.d[0]} in one and through ${P.d[1]} in the other.`}
+   else if(ty==='ionization'){const P=pick(IONISO);pair=`${P[0]} and ${P[2]}`;extra=`${ION[P[1]]} is outside the brackets in the first and inside in the second.`}
+   else if(ty==='geometric')pair=pick(['cis-[Co(NH₃)₄Cl₂]⁺ and trans-[Co(NH₃)₄Cl₂]⁺','cis-[Pt(NH₃)₂Cl₂] and trans-[Pt(NH₃)₂Cl₂]','fac-[Co(NH₃)₃Cl₃] and mer-[Co(NH₃)₃Cl₃]']);
+   else pair=pick(['the two mirror-image forms of [Co(en)₃]³⁺','the two mirror-image forms of cis-[Co(en)₂Cl₂]⁺','the two mirror-image forms of [Fe(ox)₃]³⁻']);
+   const TY={linkage:'Linkage isomers: one ligand bonds through a different atom (NO₂ vs ONO, SCN vs NCS).',ionization:'Ionization isomers: an ion swaps places between inside and outside the brackets.',geometric:'Geometric isomers: the same bonds, arranged differently in space (cis/trans, fac/mer).',optical:'Optical isomers: non-superimposable mirror images.'};
+   return mc({topic:'Kinds of isomers',sec:'19.2',prompt:`What kind of isomers are ${pair}?`,hint:'Compare the two. Does a ligand bond through a different atom? Does an ion move in or out of the brackets? Or are the bonds the same and only the 3-D arrangement differs?',
+    why:`<b>${ty} isomers</b>. ${extra} ${TY[ty]} ${ty==='linkage'||ty==='ionization'?'Linkage and ionization isomers are structural isomers (different bonds).':'Geometric and optical isomers are stereoisomers (same bonds, different 3-D arrangement).'}`},ty+' isomers',
+    Object.keys(TY).filter(k=>k!==ty).map(k=>[k+' isomers',`That is not what differs here. ${TY[k]}`]))}
   const CQ=[['What lets a molecule or ion act as a ligand?','It has a lone pair to donate to the metal (a Lewis base).',[['It has an empty orbital to accept electrons.','That describes the metal ion, the Lewis acid.'],['It must have a negative charge.','NH₃, H₂O and CO are neutral ligands.'],['It must contain a metal atom.','Ligands are nonmetal molecules or ions that donate electron pairs.']],'Think Lewis acids and bases: who donates the electron pair?','A ligand donates a lone pair to form a coordinate covalent bond: <b>a Lewis base</b>. The metal accepts it (Lewis acid).'],
    ['In a complex ion, the metal ion acts as a…','Lewis acid (electron-pair acceptor)',[['Lewis base (electron-pair donor)','The ligands donate the electron pairs; the metal accepts them.'],['Brønsted acid (H⁺ donor)','No H⁺ moves when a ligand bonds to a metal.'],['reducing agent','No electrons are transferred; a pair is shared.']],'Which side gives the electron pair, and which side takes it?','Ligands donate electron pairs into empty metal orbitals, so the metal is a <b>Lewis acid</b>.'],
    ['Why is [Ni(en)₃]²⁺ more stable than [Ni(NH₃)₆]²⁺, even though both bond through six N atoms?','Chelate effect: 3 en replace 6 NH₃, freeing more molecules (entropy increases).',[['en has a negative charge.','en is neutral, just like NH₃.'],['en makes a tetrahedral complex.','Three en give six donor atoms: octahedral.'],['NH₃ has no lone pair.','NH₃ bonds through its N lone pair.']],'Count how many molecules are freed when en replaces NH₃.',EQ('[Ni(NH₃)₆]²⁺ + 3 en → [Ni(en)₃]²⁺ + 6 NH₃')+'4 particles become 7, so entropy rises. This is the <b>chelate effect</b>.'],
@@ -615,6 +664,7 @@ const REFERENCE=[
  ['Charge bookkeeping',EQ('metal oxidation state + (sum of ligand charges) = charge of the complex')+'Counter ions outside [ ] balance it.'],
  ['Common ligands','<table>'+['NH3','H2O','CO','Cl','CN','OH','NO2','en','ox','EDTA'].map(k=>`<tr><td><b>${LIG[k].show.split(' ')[0]}</b></td><td>${LIG[k].n}</td><td>${sgn(LIG[k].q)}</td><td>${LIG[k].dent} bond${LIG[k].dent>1?'s':''}</td></tr>`).join('')+'</table>'],
  ['Naming steps','① cation before anion ② ligands A→Z (ignore prefixes) with di/tri/tetra/penta/hexa, or bis/tris for en ③ metal (+ -ate if the complex is negative: ferrate, cuprate, argentate, aurate; tin → stannate, lead → plumbate) ④ Roman numeral = oxidation state. IUPAC 2005 also writes -ido (chlorido, cyanido).'],
+ ['Structural isomers','<b>Linkage</b>: one ligand bonds through a different atom. NO₂⁻ through N is nitro, written (NO₂); through O it is nitrito, written (ONO). SCN⁻ through S is thiocyanato (SCN); through N it is isothiocyanato (NCS). <b>Ionization</b>: an ion swaps between inside and outside the brackets, as in [Co(NH₃)₅Br]SO₄ and [Co(NH₃)₅(SO₄)]Br. Only the ion outside is free to precipitate (Ag⁺ → AgCl, AgBr; Ba²⁺ → BaSO₄). Geometric and optical isomers (stereoisomers) keep the same bonds and differ only in 3-D arrangement.'],
  ['d electrons',EQ('d count = group number − oxidation state')+'Transition metals lose 4s before 3d: Fe²⁺ = [Ar] 3d⁶.'],
  ['Crystal field splitting','Octahedral: t₂g (3, low) and e<sub>g</sub> (2, high), gap Δₒ. Tetrahedral: e (2, low) and t₂ (3, high), Δₜ ≈ 4/9 Δₒ → high spin. Square planar d⁸: low spin, diamagnetic.'],
  ['Magnetic moment',`Spin-only formula, with ${I('n')} = number of unpaired electrons:`+EQ(`${I('μ')} = √(${I('n')}(${I('n')} + 2)) μ<sub>B</sub>`)+`${I('n')} = 1, 2, 3, 4, 5 → 1.73, 2.83, 3.87, 4.90, 5.92 μ<sub>B</sub>. A measured ${I('μ')} gives ${I('n')}, which tells you whether a d⁴–d⁷ octahedral complex is high or low spin.`],

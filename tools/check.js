@@ -144,6 +144,21 @@ const chiralOf = s => { const [id, iso] = OPTC[s]; const c = G.CX[id]; ok(G.ionF
 const topics = {};
 function itemFromText(t) { const m = stripTags(t).match(/\S*\[[^\]]+\][^\s?.,]*/); return m && byF.get(m[0].replace(/[?.]$/, '')); }
 
+/* v1.7 structural isomers: an atom counter and formula parsing, independent of the game */
+const SUBD = t => t.replace(/[₀-₉]/g, d => '₀₁₂₃₄₅₆₇₈₉'.indexOf(d));
+function atoms(f) { let s = SUBD(f.replace(/^(cis|trans|fac|mer)-/, '').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/g, '').replace(/en/g, '(C2H8N2)')).replace(/\[/g, '(').replace(/\]/g, ')'), i = 0;
+  function grp() { const m = {}; while (i < s.length && s[i] !== ')') { let sub;
+      if (s[i] === '(') { i++; sub = grp(); i++; } else { const e = s.slice(i).match(/^[A-Z][a-z]?/)[0]; i += e.length; sub = { [e]: 1 }; }
+      const n = s.slice(i).match(/^\d*/)[0]; i += n.length; for (const [e, c] of Object.entries(sub)) m[e] = (m[e] || 0) + c * (+n || 1); } return m; }
+  return grp(); }
+const sameAtoms = (a, b) => { const x = atoms(a), y = atoms(b); return Object.keys({ ...x, ...y }).every(k => x[k] === y[k]); };
+const outIon = f => { const m = f.match(/\]((?:SO₄|Cl|Br))([₂₃]?)$/); return m && { k: m[1] === 'SO₄' ? 'SO4' : m[1], n: +(SUBD(m[2]) || 1), q: m[1] === 'SO₄' ? 2 : 1 }; };
+const oxOf = f => { const o = outIon(f), inner = atoms(f.match(/^\[([^\]]+)\]/)[0]); return o.n * o.q - 0 + (inner.Cl || 0) + (inner.Br || 0) + 2 * (inner.S || 0); };
+const linkParts = f => { const m = f.match(/^\[([A-Z][a-z]?)\((NH₃|H₂O)\)₅\(([A-Z]+[₂]?)\)\]²⁺$/); return m && { m: m[1], core: m[2], g: m[3] }; };
+const linkDonor = g => g.match(/^[A-Z]/)[0];
+const linkLig = g => atoms(g).S ? (linkDonor(g) === 'S' ? 'thiocyanato' : 'isothiocyanato') : (linkDonor(g) === 'N' ? 'nitro' : 'nitrito');
+const ROMAN = ['', 'I', 'II', 'III', 'IV'], MNAME = { Co: 'cobalt', Cr: 'chromium', Fe: 'iron' };
+
 function verify(q, mode) {
   const T = q.topic; topics[T] = (topics[T] || 0) + 1;
   ok(q.prompt && q.hint && q.why, `${T}: missing prompt/hint/why`);
@@ -239,6 +254,25 @@ function verify(q, mode) {
     case 'Δ from wavelength': { const nm = +P.match(/at (\d+) nm/)[1]; ok(Math.abs(q.answer / kJ(nm) - 1) < 5e-4, 'Δ from λ ' + nm); break; }
     case 'Wavelength from Δ': { const kj = +P.match(/= (\d+) kJ/)[1]; ok(Math.abs(q.answer / (h * cl * NA / (kj * 1000) * 1e9) - 1) < 5e-4, 'λ from Δ ' + kj); break; }
     case 'Why some complexes are colorless': { ok(!/complex ion/.test(P), 'colorless prompt says complex ion'); ok(/spin-forbidden/.test(q.why), 'colorless why lacks the high-spin d⁵ note'); const its = q.options.map(o => byF.get(o)); ok(dOf(byF.get(a).c.m, byF.get(a).c.ox) === 10 && its.filter(i => i !== byF.get(a)).every(i => { const d = dOf(i.c.m, i.c.ox); return d > 0 && d < 10 && unp2(i.c) !== 5; /* high-spin d5 is spin-forbidden: nearly colorless */ }), 'colorless ' + q.options); break; }
+    case 'Linkage isomers': {
+      if (/can form linkage/.test(P)) { const amb = o => /^(NO₂⁻|SCN⁻)$/.test(o); ok(amb(a) && q.options.filter(o => o !== a).every(o => !amb(o)), 'linkage which ' + q.options); break; }
+      const f = P.match(/\[[^\]]+\]²⁺/)[0], L = linkParts(f); ok(L, 'linkage formula ' + f); if (!L) break;
+      if (/which atom/.test(P)) { ok(a === linkDonor(L.g), `linkage donor ${f} → ${a}`); break; }
+      const ox = 2 - (-1), core = L.core === 'NH₃' ? 'ammine' : 'aqua', lig = [core, linkLig(L.g)].sort((x, y) => x.replace(/^iso/, 'i') < y ? -1 : 1);
+      const want = 'penta' + lig[0] + lig[1] + MNAME[L.m] + '(' + ROMAN[ox] + ') ion';
+      ok(a === (lig[0] === core ? want : lig[0] + 'penta' + lig[1] + MNAME[L.m] + '(' + ROMAN[ox] + ') ion'), `linkage name ${f} → ${a} (want ${want})`); break; }
+    case 'Ionization isomers': {
+      const fs = [...P.matchAll(/\[[^\]]+\][A-Za-z₀-₉]+/g)].map(m => m[0]);
+      if (/two test tubes/.test(P)) { const o = outIon(fs[0]); ok(a === { Cl: 'A white AgCl precipitate with AgNO₃ only', Br: 'A cream AgBr precipitate with AgNO₃ only', SO4: 'A white BaSO₄ precipitate with BaCl₂ only' }[o.k], `ion test ${fs[0]} → ${a}`);
+        ok([3, 4].includes(oxOf(fs[0])), 'ion test ox ' + fs[0]); break; }
+      ok(fs.length === 2 && sameAtoms(fs[0], fs[1]) && oxOf(fs[0]) === oxOf(fs[1]) && outIon(fs[0]).k !== outIon(fs[1]).k, 'not ionization isomers: ' + fs);
+      const k = /BaCl₂\(aq\) and none/.test(P) ? 'SO4' : /white precipitate with AgNO₃/.test(P) ? 'Cl' : /cream precipitate with AgNO₃/.test(P) ? 'Br' : null;
+      ok(k && outIon(a).k === k, `ion which ${P} → ${a}`); break; }
+    case 'Kinds of isomers': {
+      let want; if (/mirror-image/.test(P)) want = 'optical'; else if (/(cis|fac)-/.test(P)) want = 'geometric';
+      else { const fs = [...P.matchAll(/\[[^\]]+\][A-Za-z₀-₉⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]*/g)].map(m => m[0]); ok(fs.length === 2 && sameAtoms(fs[0], fs[1]), 'isotype pair not isomers ' + fs);
+        want = outIon(fs[0]) ? (outIon(fs[0]).k !== outIon(fs[1]).k ? 'ionization' : '?') : 'linkage'; }
+      ok(a === want + ' isomers', `isotype ${P} → ${a}`); break; }
     case 'Ligand concepts': case 'Crystal field ideas': break;   /* fixed items, written and reviewed by hand */
     default: ok(false, 'no re-derivation for topic ' + T);
   }
@@ -266,7 +300,7 @@ function checkSF(q, T) { const t = Number(q.answer.toPrecision(q.sf)), sh = CP.f
   } else { ok(!G.sfAmbigOK(String(Math.round(t)), q) || String(Math.round(t)) === sh, `${T}: ambiguity used on ${sh}`);
     const r1 = Number(q.answer.toPrecision(q.sf - 1)); if (r1 % 1 === 0 && r1 !== t) ok(grade(q, String(r1)) !== 'right', `${T}: ${r1} (fewer sig figs) accepted for ${sh}`); }
 }
-const KINDS = { name: ['toName', 'toFormula'], count: ['cn', 'ox', 'd', 'config', 'charge', 'agcl', 'ions', 'maxOx', 'rowMax', 'oxo', 'oneOx', 'mp', 'mpTrend', 'acid', 'oxide', 'ferro', 'radius'], ligand: ['dent', 'chelate', 'iso', 'count', 'optical', 'concept'],
+const KINDS = { name: ['toName', 'toFormula'], count: ['cn', 'ox', 'd', 'config', 'charge', 'agcl', 'ions', 'maxOx', 'rowMax', 'oxo', 'oneOx', 'mp', 'mpTrend', 'acid', 'oxide', 'ferro', 'radius'], ligand: ['dent', 'chelate', 'iso', 'count', 'optical', 'concept', 'link', 'ioniso', 'isotype'],
   split: ['fill', 'unp', 'spin', 'mag', 'mu', 'muN', 'muSpin', 'series', 'compare', 'wheel', 'nm', 'calc', 'colorless', 'concept'] };
 let made = 0;
 for (const [mode, kinds] of Object.entries(KINDS)) {
