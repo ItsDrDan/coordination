@@ -164,7 +164,7 @@ const GAME_KEY='itsdrdan-coordination';
 const COURSES=[];                              /* CHEM 1B only: no course picker */
 const MODES=[
  {id:'name',title:'Name It',short:'Complex ions ↔ names',icon:'🏷️',mb:'#e6f2ff',ma:'#6fa3d6'},
- {id:'count',title:'Count It',short:'CN, oxidation state, d electrons',icon:'🔢',mb:'#e7f6e9',ma:'#6fb07f'},
+ {id:'count',title:'Count It',short:'CN, oxidation state, d electrons, metal trends',icon:'🔢',mb:'#e7f6e9',ma:'#6fb07f'},
  {id:'ligand',title:'Ligand Lab',short:'Chelates and isomers',icon:'🦀',mb:'#fff1e3',ma:'#e09a52'},
  {id:'split',title:'Split It',short:'Crystal fields, spin, magnetism and color',icon:'🌈',mb:'#f1ebff',ma:'#9a7fd4'},
  {id:'quiz',title:'Skill Check',short:'10 questions + a study plan',icon:'🎯',mb:'#ffe9ec',ma:'#d9707e'}];
@@ -307,6 +307,17 @@ function itemF(it,o){o=o||{};const c=it.c;if(!it.ctr)return cform(c,o.cnt)+chg(o
 function itemName(it,o){o=o||{};const core=coreName(it.c,o);if(!it.ctr)return core+(charge(it.c)?' ion':'');
  const T=CTR[it.ctr.k],tn=(o.ctrPre&&it.ctr.n>1?PRE[it.ctr.n]:'')+T.n;return T.q>0?tn+' '+core:core+' '+tn}
 const isFirstRow=c=>MET[c.m].row===4,isTM=c=>!MET[c.m].main;
+/* v1.6 first-row metal properties (OpenStax 19.1): melting point (°C), E° for M²⁺/M (Sc: M³⁺/M) in V, common oxidation states; re-checked against its own table in tools/check.js */
+const ROW4={Sc:{n:'scandium',g:3,cfg:'4s² 3d¹',mp:1541,E:-2.08,ox:[3],top:'Sc₂O₃'},Ti:{n:'titanium',g:4,cfg:'4s² 3d²',mp:1668,E:-1.63,ox:[3,4],top:'TiO₂'},
+ V:{n:'vanadium',g:5,cfg:'4s² 3d³',mp:1910,E:-1.18,ox:[2,3,4,5],top:'V₂O₅'},Cr:{n:'chromium',g:6,cfg:'4s¹ 3d⁵',mp:1907,E:-0.91,ox:[2,3,6],top:'CrO₄²⁻ (chromate)'},
+ Mn:{n:'manganese',g:7,cfg:'4s² 3d⁵',mp:1246,E:-1.18,ox:[2,3,4,7],top:'MnO₄⁻ (permanganate)'},Fe:{n:'iron',g:8,cfg:'4s² 3d⁶',mp:1538,E:-0.44,ox:[2,3]},
+ Co:{n:'cobalt',g:9,cfg:'4s² 3d⁷',mp:1495,E:-0.28,ox:[2,3]},Ni:{n:'nickel',g:10,cfg:'4s² 3d⁸',mp:1455,E:-0.26,ox:[2]},
+ Cu:{n:'copper',g:11,cfg:'4s¹ 3d¹⁰',mp:1085,E:0.34,ox:[1,2]},Zn:{n:'zinc',g:12,cfg:'4s² 3d¹⁰',mp:420,E:-0.76,ox:[2]}};
+/* oxoanions and oxides: [formula, metal, oxidation state, charge, metal atoms, O atoms, name] */
+const OXO=[['MnO₄⁻','Mn',7,-1,1,4,'permanganate'],['MnO₄²⁻','Mn',6,-2,1,4,'manganate'],['CrO₄²⁻','Cr',6,-2,1,4,'chromate'],['Cr₂O₇²⁻','Cr',6,-2,2,7,'dichromate'],
+ ['VO₄³⁻','V',5,-3,1,4,'vanadate'],['FeO₄²⁻','Fe',6,-2,1,4,'ferrate'],['TiO₃²⁻','Ti',4,-2,1,3,'titanate'],['V₂O₅','V',5,0,2,5,'vanadium pentoxide'],['MnO₂','Mn',4,0,1,2,'manganese dioxide']];
+const OXIDES={Cr:[['CrO',2],['Cr₂O₃',3],['CrO₃',6]],Mn:[['MnO',2],['Mn₂O₃',3],['MnO₂',4],['Mn₂O₇',7]]};
+const METAL_KINDS=['maxOx','rowMax','oxo','oneOx','mp','mpTrend','acid','oxide','ferro','radius'];
 /* spin rule used in feedback (and checked against every hand-entered spin): 4d/5d metals → low spin; any strong-field ligand → low;
    NH₃ with a 3+ metal → low; otherwise high. Only matters for octahedral d4–d7. */
 function spinRule(c){if(MET[c.m].row>4)return 'low';if(c.L.some(([k])=>LIG[k].fc==='strong'))return 'low';if(c.L.some(([k])=>LIG[k].fc==='middle')&&c.ox>=3)return 'low';return 'high'}
@@ -343,6 +354,45 @@ const I=v=>`<i>${v}</i>`,FR=(a,b)=>`<span class="frac"><span>${a}</span><span>${
 const EQ=t=>`<span class="qeq">${t.replace(/(\d) × (?=10)/g,'$1\u00a0×\u00a0').split(/ (?==)|(?<=,) (?=so )| (?=× )| (?=→ )/).map(p=>`<span class="nw">${p}</span>`).join(' ')}</span>`;
 const HCtxt='<span class="nw">(6.626×10⁻³⁴ J·s)</span><span class="nw">(2.998×10⁸ m/s)</span>';
 const nm1=s=>s[0].toUpperCase()+s.slice(1);
+function metalQ(kind){const R=ROW4,el=k=>`${R[k].n} (${k})`,E=k=>`${R[k].E>0?'+':'−'}${Math.abs(R[k].E).toFixed(2)} V`;
+ if(kind==='maxOx'){const k=pick(['Sc','Ti','V','Cr','Mn']),M=R[k],g=M.g;
+  return mc({topic:'Highest oxidation state',sec:'19.1',prompt:`What is the highest oxidation state of <b>${M.n}</b> (${k}, group ${g})?`,hint:`Write neutral ${k}'s valence electrons ([Ar] ${M.cfg}). The highest oxidation state removes every 4s and 3d electron.`,
+   why:`${k} is [Ar] ${M.cfg}: ${g} valence electrons. Losing all of them gives <b>${sgn(g)}</b>, as in ${M.top}. For Sc through Mn, the highest oxidation state equals the group number.`},sgn(g),
+   [[k==='Cr'?'+1':'+2',k==='Cr'?'Chromium\'s 4s holds only one electron, but the 3d electrons can be removed too.':`That removes only the two 4s electrons. ${M.n[0].toUpperCase()+M.n.slice(1)} can lose its 3d electrons as well.`],
+    ...shuf([g+1,g-1,g+2].filter(x=>x>=1&&x<=8)).map(x=>[sgn(x),`Count every 4s and 3d electron in neutral ${k}: [Ar] ${M.cfg}.`])])}
+ if(kind==='rowMax'){const why={Cr:'Chromium tops out at +6 (chromate). One metal in the row can lose one more electron.',V:'Vanadium tops out at +5 (V₂O₅).',Fe:'Past the middle of the row the 3d electrons are held more tightly, so iron is rarely above +3.',Cu:'Copper is +1 or +2.',Zn:'Zinc is only ever +2.',Ti:'Titanium tops out at +4 (TiO₂).'};
+  return mc({topic:'Highest oxidation state',sec:'19.1',prompt:'Which first-row transition metal reaches the <b>highest</b> oxidation state?',hint:'The highest oxidation state uses all the 4s and 3d electrons. It climbs with the group number until the 3d is half full, then drops.',
+   why:`<b>Manganese</b>: [Ar] 4s² 3d⁵ has 7 valence electrons, and Mn is +7 in permanganate, MnO₄⁻. After Mn, the 3d electrons are held more tightly, so the highest states drop (Fe is rarely above +3).`},'manganese (Mn)',
+   shuf(['Cr','V','Fe','Cu','Zn','Ti']).map(k=>[el(k),why[k]]))}
+ if(kind==='oxo'){const [f,m,x,q,nm,no,name]=pick(OXO),X=nm>1?`${nm}${I('x')}`:I('x'),setup=`${X} + ${no}(−2) = ${q<0?'−'+(-q):q}`;
+  const wrong=[[sgn(2*no/nm),q?`Don't forget the ion's ${q<0?'−'+(-q):q} charge: metal plus oxygens must add up to it.`:''],[sgn((2*no-q)/nm),q?'Watch the sign of the ion\'s charge.':''],[nm>1?sgn(2*no+q):null,`There are ${nm} ${m} atoms: divide by ${nm}.`],...[1,-1,2,-2].map(d=>[sgn(x+d),`Solve ${setup} for ${I('x')}.`])].filter(([o])=>o&&/^\+[1-8]$/.test(o));
+  return mc({topic:'Oxidation state in an oxoanion',sec:'19.1',video:'roman',prompt:`What is the oxidation state of ${m} in <b>${f}</b> (${name})?`,hint:`Each O is −2. Set up: ${nm>1?nm+' × ':''}(${m}) + ${no}(−2) = ${q?'the ion\'s charge, '+(q<0?'−'+(-q):q):'0'}.`,
+   why:`Each O is −2:`+EQ(`${setup}, so ${I('x')} = <b>${sgn(x)}</b>`)+(x===R[m].g?` That is ${m}'s group number: every 4s and 3d electron is used.`:'')},sgn(x),wrong)}
+ if(kind==='oneOx'){const two=Math.random()<.5,ans=two?'Zn':'Sc',others=two?['Fe','Cu','Co','Mn','Cr']:['Ti','V','Cr','Fe','Co'];
+  const ex={Fe:'FeCl₂ and FeCl₃ (+2 and +3)',Cu:'Cu₂O and CuO (+1 and +2)',Co:'CoCl₂ and [Co(NH₃)₆]³⁺ (+2 and +3)',Mn:'Mn²⁺, MnO₂ and MnO₄⁻ (+2, +4 and +7)',Cr:'Cr³⁺ and CrO₄²⁻ (+3 and +6)',Ti:'Ti³⁺ and TiO₂ (+3 and +4)',V:'V²⁺ through V₂O₅ (+2 to +5)'};
+  return mc({topic:'Common oxidation states',sec:'19.1',prompt:`Which first-row transition metal is found in only <b>one</b> oxidation state, ${two?'+2':'+3'}, in its compounds?`,hint:`Look at the ends of the row. Which metal ${two?'keeps a full 3d¹⁰ after losing its two 4s electrons':'has exactly three valence electrons and no d electrons left after losing them'}?`,
+   why:two?'<b>Zinc</b> ([Ar] 4s² 3d¹⁰) loses its two 4s electrons. The full 3d¹⁰ is too stable to touch, so zinc is always +2 (Zn²⁺).':'<b>Scandium</b> ([Ar] 4s² 3d¹) loses all three valence electrons to reach the argon configuration, so scandium is always +3 (Sc³⁺).'},el(ans),
+   shuf(others).map(k=>[el(k),`${R[k].n[0].toUpperCase()+R[k].n.slice(1)} has more than one: ${ex[k]}.`]))}
+ if(kind==='mp')return mc({topic:'Melting points across the row',sec:'19.1',prompt:'Which first-row transition metal has the <b>lowest</b> melting point?',hint:'Metallic bonding gets stronger when partly filled d orbitals join the 4s electrons. Which metal\'s 3d is completely full and stays out of the bonding?',
+   why:'<b>Zinc</b> melts at 420 °C. Its 3d¹⁰ subshell is full, so only the two 4s electrons take part in metallic bonding. Metals in the middle of the row (V, Cr) use their 3d electrons too and melt near 1900 °C.'},'zinc (Zn)',
+   shuf(['Cu','Mn','Fe','Ni','Ti','V']).map(k=>[el(k),k==='Cu'?'Copper melts at 1085 °C: lower than iron, but not the lowest.':k==='Mn'?'Manganese melts at 1246 °C, a dip in the middle of the row but not the lowest.':`${R[k].n[0].toUpperCase()+R[k].n.slice(1)} melts at ${R[k].mp} °C: its partly filled 3d orbitals add to the metallic bonding.`]));
+ if(kind==='mpTrend')return mc({topic:'Melting points across the row',sec:'19.1',prompt:'How do the melting points of the first-row transition metals change from Sc to Zn?',hint:'More bonding electrons → stronger metallic bonding → higher melting point. The bonding uses the 4s electrons and the unpaired 3d electrons.',
+   why:'They <b>rise to a peak in the middle (V and Cr, about 1900 °C), then fall</b>, with zinc lowest (420 °C). The middle metals use the most d electrons in metallic bonding (manganese is an odd dip); by zinc the 3d is full and only the 4s electrons bond.'},'They rise to a peak in the middle (V, Cr), then fall to a low at Zn',
+   [['They rise steadily from Sc to Zn','More electrons does not mean more bonding: once the 3d electrons pair up (and then fill), they add less.'],['They fall steadily from Sc to Zn','Scandium is not the highest: the metals just after it gain more d electrons for bonding.'],['They stay about the same across the row','They change a lot: from about 1900 °C in the middle to 420 °C at the end of the row.']]);
+ if(kind==='acid')return mc({topic:'Metals and acid',sec:'19.1',prompt:'Which first-row transition metal does <b>not</b> dissolve in 1 M HCl to release H₂?',hint:'H⁺ (E° = 0 V) can oxidize a metal whose E° for M²⁺/M is negative. Look for the one with a positive E°.',
+   why:`E°(Cu²⁺/Cu) = +0.34 V is positive, so H⁺ cannot oxidize <b>copper</b>. Every other first-row metal has a negative E°:`+EQ('M + 2H⁺ → M²⁺ + H₂')},'copper (Cu)',
+   shuf(['Fe','Zn','Ni','Mn','Cr','Co']).map(k=>[el(k),`E°(${k}²⁺/${k}) = ${E(k)} is negative, so H⁺ oxidizes ${R[k].n}: ${k} + 2H⁺ → ${k}²⁺ + H₂.`]));
+ if(kind==='oxide'){const m=pick(['Cr','Mn']),L=OXIDES[m],acid=Math.random()<.5,ans=acid?L[L.length-1]:L[0],role=o=>o===L[0]?'basic':o===L[L.length-1]?'acidic':'amphoteric (in between)';
+  return mc({topic:'Oxide acid–base character',sec:'19.1',prompt:`Which ${R[m].n} oxide is the most <b>${acid?'acidic':'basic'}</b>?`,hint:'Find the oxidation state of the metal in each oxide (O is −2). The higher the oxidation state, the more covalent and acidic the oxide; low oxidation states give ionic, basic oxides.',
+   why:`${m} is ${sgn(ans[1])} in ${ans[0]}. ${acid?'The highest oxidation state pulls electron density from O, so the oxide is covalent and reacts with water to make an acid':'The lowest oxidation state gives an ionic oxide (M²⁺ and O²⁻) that reacts with acids like a base'}: <b>${ans[0]}</b>.`},ans[0],
+   L.filter(o=>o!==ans).map(o=>[o[0],`${m} is ${sgn(o[1])} in ${o[0]}, so this oxide is ${role(o)}.`]))}
+ if(kind==='ferro')return mc({topic:'Ferromagnetism',sec:'19.3',video:'magnet',prompt:'Which three first-row metals are <b>ferromagnetic</b> (can be made into permanent magnets)?',hint:'These are the metals that a fridge magnet sticks to. They sit next to each other in the row.',
+   why:'<b>Iron, cobalt and nickel</b>. In these metals the unpaired electrons of neighboring atoms line up in regions called domains, so the whole piece can be a magnet. A single complex ion with unpaired electrons is only paramagnetic.'},'Fe, Co and Ni',
+   [['Cr, Mn and Fe','Chromium and manganese have many unpaired electrons, but their spins do not line up, so they are not ferromagnetic.'],['Ni, Cu and Zn','Copper and zinc have a full 3d¹⁰, so their atoms have no unpaired d electrons.'],['Ti, V and Cr','Their unpaired electrons do not line up in domains, so these metals are not ferromagnetic.']]);
+ if(kind==='radius')return mc({topic:'Atomic radius across the row',sec:'19.1',prompt:'From Ti to Cu, how do the atomic radii change?',hint:'Each step adds one proton and one electron. Where does the new electron go: the outer 4s, or the inner 3d?',
+   why:'They <b>shrink only slightly</b> (Ti ≈ 147 pm, Cu ≈ 128 pm). Each new electron goes into the inner 3d subshell, where it shields the outer 4s electrons from the added proton, so the 4s electrons feel almost the same pull.'},'They shrink only slightly and stay about the same',
+   [['They shrink a lot, as from Na to Cl','In main-group elements the new electron joins the outer shell and shields poorly. Here it goes into the inner 3d.'],['They grow steadily larger','Atoms grow going down a group, when a new shell is added. Across a row no shell is added.'],['They grow, then shrink','There is no rise: every step adds a proton that pulls a little harder.']]);
+}
 function mc(o,ans,wrong,base){/* wrong = [[text, why it is wrong]…]: keeps 3 different ones */const seen=new Set([ans]),w=[];for(const [t,y] of wrong){if(t==null||seen.has(t))continue;seen.add(t);w.push([t,y]);if(w.length===(base||3))break}
  const whyNot={};w.forEach(([t,y])=>whyNot[t]=y);return Object.assign({type:'mc',options:shuf([ans,...w.map(x=>x[0])]),answer:ans,whyNot},o)}
 /* setup=true: the equation without its solution, for why-nots (so a wrong pick never shows the answer) */
@@ -378,7 +428,8 @@ const GEN={
   const base={topic:'Naming complexes',sec:'19.2',video:'roman',hint:`Find the metal's oxidation state first (ligand charges + metal = charge of the complex). Then: ligands in ABC order with di-/tri- prefixes, metal last, -ate only for a negative complex, Roman numeral for the oxidation state.`,why:nameWhy(it)};
   if(toName)return mc(Object.assign(base,{prompt:`Name this compound:`,html:`<div class="big">${F(it)}</div>`}),it.name,nameWrongs(it));
   return mc(Object.assign(base,{prompt:`Which formula matches <b>${it.name}</b>?`,hint:'Prefixes give the counts (di 2, tri 3, tetra 4, penta 5, hexa 6; bis 2, tris 3). The Roman numeral is the metal\'s charge: add the ligand charges to get the complex\'s charge.'}),F(it),formulaWrongs(it))},
- count(sub){const kind=sub||pick(['cn','cn','ox','ox','d','d','config','charge','agcl','ions']);
+ count(sub){let kind=sub||pick(['cn','cn','ox','ox','d','d','config','charge','agcl','ions','metal','metal']);if(kind==='metal')kind=pick(METAL_KINDS);
+  if(METAL_KINDS.includes(kind))return metalQ(kind);
   if(kind==='cn'){const it=pick(Math.random()<.4?ITEMS.filter(x=>x.c.L.some(([k])=>LIG[k].dent>1)):ITEMS),c=it.c,cn=cnum(c),nl=nlig(c);
    const parts=c.L.map(([k,n])=>`${n} ${LIG[k].f} × ${LIG[k].dent} = ${n*LIG[k].dent}`).join(', ');
    return mc({topic:'Coordination number',sec:'19.2',prompt:`What is the coordination number of the metal in <b>${F(it)}</b>?`,hint:'Count the donor atoms bonded to the metal (inside the brackets only). en and ox each bond through 2 atoms; EDTA through 6.',

@@ -206,6 +206,26 @@ function verify(q, mode) {
       for (const o of q.options) if (o !== a) ok(Math.abs(Math.sqrt(o * (+o + 2)) - mu) > 0.3, `μ→n distractor ${o} too close`); break; }
     case 'Spin from magnetic moment': { const it = itemFromText(q.prompt), n = unp2(it.c), mu = parseFloat(P.match(/([\d.]+) μ/)[1]);
       ok(it.c.geom === 'oct' && Math.abs(Math.sqrt(n * (n + 2)) - mu) < 0.006 && a === `${spin2(it.c)} spin (${n} unpaired)`, `μ→spin ${P} → ${a}`); break; }
+    /* v1.6 first-row metal properties: independent data (CRC melting points °C, E° M²⁺/M in V) */
+    case 'Highest oxidation state': if (/Which first-row/.test(P)) { ok(a === 'manganese (Mn)', 'row max ' + a); break; }
+      { const m = P.match(/\(([A-Z][a-z]?), group (\d+)\)/), GRP = { Sc: 3, Ti: 4, V: 5, Cr: 6, Mn: 7 }; ok(m && GRP[m[1]] === +m[2] && a === '+' + GRP[m[1]], `max ox ${P} → ${a}`);
+        for (const o of q.options) ok(/^\+[1-8]$/.test(o), 'max ox option ' + o); break; }
+    case 'Oxidation state in an oxoanion': { const SUBN = s => +(s || '1').replace(/[₀-₉]/g, d => '₀₁₂₃₄₅₆₇₈₉'.indexOf(d)), SUPN = s => +s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d));
+      const f = (q.prompt.match(/<b>([^<]+)<\/b>/) || [])[1], m = f && f.match(/^([A-Z][a-z]?)([₀-₉]*)O([₀-₉]+)([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻]?)$/);
+      if (!m) { ok(false, 'oxo formula ' + f); break; }
+      const nm = SUBN(m[2]), no = SUBN(m[3]), chg = m[5] ? (m[5] === '⁻' ? -1 : 1) * (m[4] ? SUPN(m[4]) : 1) : 0, x = (chg + 2 * no) / nm;
+      ok(Number.isInteger(x) && a === '+' + x, `oxo ${f} → ${a} (want +${x})`); ok(!/\([IVX]+\)/.test(P), 'oxo prompt gives the Roman numeral: ' + P); for (const o of q.options) ok(/^\+[1-8]$/.test(o), 'oxo option ' + o); break; }
+    case 'Common oxidation states': { const want = /\+2/.test(P) ? 'zinc (Zn)' : 'scandium (Sc)', MULTI = new Set(['Fe', 'Cu', 'Co', 'Mn', 'Cr', 'Ti', 'V']);
+      ok(a === want, `one ox ${P} → ${a}`); for (const o of q.options) if (o !== a) ok(MULTI.has(o.match(/\((\w+)\)/)[1]), 'one-ox distractor ' + o); break; }
+    case 'Melting points across the row': { const MP = { Ti: 1668, V: 1910, Cr: 1907, Mn: 1246, Fe: 1538, Co: 1495, Ni: 1455, Cu: 1085, Zn: 420 };
+      if (/lowest/.test(P)) { ok(a === 'zinc (Zn)', 'mp ' + a); for (const o of q.options) { const k = o.match(/\((\w+)\)/)[1]; ok(MP[k] >= MP.Zn, 'mp option ' + o); if (o !== a && k !== 'Cu' && k !== 'Mn') ok(q.whyNot[o].includes(MP[k] + ' °C'), 'mp reason value ' + k); } }
+      else ok(/^They rise to a peak/.test(a), 'mp trend ' + a); break; }
+    case 'Metals and acid': { const E = { Fe: -0.44, Zn: -0.76, Ni: -0.26, Mn: -1.18, Cr: -0.91, Co: -0.28, Cu: 0.34 };
+      ok(a === 'copper (Cu)', 'acid ' + a); for (const o of q.options) if (o !== a) { const k = o.match(/\((\w+)\)/)[1]; ok(E[k] < 0 && q.whyNot[o].includes(Math.abs(E[k]).toFixed(2) + ' V'), 'acid reason ' + o); } break; }
+    case 'Oxide acid–base character': { const SUBN = s => +(s || '1').replace(/[₀-₉]/g, d => '₀₁₂₃₄₅₆₇₈₉'.indexOf(d)), ox = f => { const m = f.match(/^([A-Z][a-z]?)([₀-₉]*)O([₀-₉]*)$/); return 2 * SUBN(m[3]) / SUBN(m[2]); };
+      const xs = q.options.map(ox), want = /acidic/.test(P) ? Math.max(...xs) : Math.min(...xs); ok(ox(a) === want && xs.filter(x => x === want).length === 1, `oxide ${P} → ${a}`); break; }
+    case 'Ferromagnetism': ok(a === 'Fe, Co and Ni', 'ferro ' + a); break;
+    case 'Atomic radius across the row': ok(/^They shrink only slightly/.test(a), 'radius ' + a); break;
     case 'High spin vs. low spin': { const it = itemFromText(q.prompt); ok(a === spin2(it.c) + ' spin', `spin ${P} → ${a}`); break; }
     case 'Spectrochemical series': { const ks = q.options.map(o => SHOW[o]), idx = ks.map(k => G.SERIES.indexOf(k)); ok(idx.every(x => x >= 0), 'series options');
       const want = /smallest/.test(P) ? ks[idx.indexOf(Math.min(...idx))] : ks[idx.indexOf(Math.max(...idx))]; ok(SHOW[a] === want, `series ${P} → ${a}`); break; }
@@ -246,7 +266,7 @@ function checkSF(q, T) { const t = Number(q.answer.toPrecision(q.sf)), sh = CP.f
   } else { ok(!G.sfAmbigOK(String(Math.round(t)), q) || String(Math.round(t)) === sh, `${T}: ambiguity used on ${sh}`);
     const r1 = Number(q.answer.toPrecision(q.sf - 1)); if (r1 % 1 === 0 && r1 !== t) ok(grade(q, String(r1)) !== 'right', `${T}: ${r1} (fewer sig figs) accepted for ${sh}`); }
 }
-const KINDS = { name: ['toName', 'toFormula'], count: ['cn', 'ox', 'd', 'config', 'charge', 'agcl', 'ions'], ligand: ['dent', 'chelate', 'iso', 'count', 'optical', 'concept'],
+const KINDS = { name: ['toName', 'toFormula'], count: ['cn', 'ox', 'd', 'config', 'charge', 'agcl', 'ions', 'maxOx', 'rowMax', 'oxo', 'oneOx', 'mp', 'mpTrend', 'acid', 'oxide', 'ferro', 'radius'], ligand: ['dent', 'chelate', 'iso', 'count', 'optical', 'concept'],
   split: ['fill', 'unp', 'spin', 'mag', 'mu', 'muN', 'muSpin', 'series', 'compare', 'wheel', 'nm', 'calc', 'colorless', 'concept'] };
 let made = 0;
 for (const [mode, kinds] of Object.entries(KINDS)) {
