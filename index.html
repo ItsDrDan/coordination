@@ -323,6 +323,7 @@ function fillKey(geom,d,spin){const lv=LEVELS[geom],cnt=lv.map(()=>0),size=lv.ma
  if(spin==='high'){for(let p=0;p<2;p++)for(let i=0;i<lv.length;i++){const add=Math.min(size[i],e);cnt[i]+=add;e-=add}}
  else for(let i=0;i<lv.length;i++){const add=Math.min(2*size[i],e);cnt[i]+=add;e-=add}
  return cnt}
+const MU=n=>Math.sqrt(n*(n+2));   /* spin-only magnetic moment, μ_B */
 const unpOf=(geom,cnt)=>cnt.reduce((s,n,i)=>{const z=LEVELS[geom][i].orbs.length;return s+(n<=z?n:2*z-n)},0);
 const spinUsed=c=>c.geom==='tet'?'high':c.geom==='sq'?'low':(c.spin||'high');
 const COLORS=['red','orange','yellow','green','blue','violet'],HEX={red:'#e5483f',orange:'#f39a2b',yellow:'#f2d33b',green:'#4fae5b',blue:'#3d7fd6',violet:'#8a5cc7'};
@@ -459,7 +460,7 @@ const GEN={
    ['Why does tetrahedral [Zn(NH₃)₂Cl₂] have no cis/trans isomers?','Every corner of a tetrahedron is next to every other corner.',[['Zn²⁺ is d¹⁰.','d¹⁰ explains why it is colorless, not its isomers.'],['Tetrahedral complexes are flat.','A tetrahedron is 3-D; square planar is flat.'],['NH₃ and Cl⁻ have the same charge.','NH₃ is neutral; Cl⁻ is −1.']],'In a tetrahedron, can two ligands be "across" from each other?','All four positions are 109.5° from each other, so two Cl are always the same distance apart: <b>only one arrangement</b>.'],
    ['What do the two enantiomers (optical isomers) of [Co(en)₃]³⁺ differ in?','The direction they rotate plane-polarized light.',[['Their formulas.','Isomers always have the same formula.'],['Their coordination numbers.','Both are octahedral, CN = 6.'],['Which atoms are bonded to Co.','Same bonds; only the 3-D handedness differs.']],'Enantiomers are mirror images: same atoms, same bonds.','Enantiomers have identical formulas and bonds; they <b>rotate plane-polarized light in opposite directions</b> (and interact differently with other chiral molecules).']];
   const [p,a,w,h,y]=pick(CQ);return mc({topic:'Ligand concepts',sec:'19.2',prompt:p,hint:h,why:y},a,w)},
- split(sub){const kind=sub||pick(['fill','fill','fill','unp','spin','mag','series','compare','wheel','wheel','nm','calc','colorless','concept']);
+ split(sub){const kind=sub||pick(['fill','fill','fill','unp','spin','mag','mu','muN','muSpin','series','compare','wheel','wheel','nm','calc','colorless','concept']);
   const octOK=Object.values(CX).filter(c=>c.geom!=='lin'&&isTM(c));
   if(kind==='fill'){let c,geom,d,spin,label,note,dWhy;
    if(Math.random()<.7){c=pick(octOK);geom=c.geom;d=dcount(c);spin=spinUsed(c);label=cf(c);
@@ -471,15 +472,33 @@ const GEN={
     altWhy:`That is the ${spin==='high'?'low':'high'}-spin filling. ${note}`,prompt:`Fill in the d electrons for ${c?'<b>'+label+'</b>':label}.`,note,dWhy,
     hint:`${c?`Find the d count: group ${MET[c.m].g} − oxidation state. `:''}${note} Put one electron in each box of a level before pairing (Hund's rule).`,
     why:`${dWhy} ${note} Result: ${key.map((n,i)=>`${LEVELS[geom][i].lab||LEVELS[geom][i].orbs.map(o=>'d'+o).join('/')}: ${n}`).join(', ')} → <b>${u} unpaired electron${u===1?'':'s'}</b> (${u?'paramagnetic':'diamagnetic'}).`}}
-  if(kind==='unp'||kind==='mag'){const c=pick(octOK),d=dcount(c),spin=spinUsed(c),key=fillKey(c.geom,d,spin),u=unpOf(c.geom,key);
+  if(kind==='unp'||kind==='mag'||kind==='mu'){const c=pick(kind==='mu'?octOK.filter(c=>c.unp>0):octOK),d=dcount(c),spin=spinUsed(c),key=fillKey(c.geom,d,spin),u=unpOf(c.geom,key);
    const sw=c.geom==='oct'&&d>=4&&d<=7?unpOf('oct',fillKey('oct',d,spin==='high'?'low':'high')):null;
    const diag=`${c.m}${c.ox?chg(c.ox):'(0)'} is d${supn(d)}; ${GEOM[c.geom]}${c.geom==='oct'&&d>=4&&d<=7?', '+spin+' spin':''} → ${key.map((n,i)=>`${LEVELS[c.geom][i].lab||'level '+(i+1)}: ${n}`).join(', ')}.`;
    const note=c.geom==='oct'&&d>=4&&d<=7?spinWhy(c):c.geom==='tet'?'Tetrahedral complexes are high spin (Δₜ is small).':c.geom==='sq'?'Square planar d⁸: all 8 electrons pair in the four lower orbitals.':'';
+   if(kind==='mu'){const mu=MU(u);
+    return {type:'num',topic:'Magnetic moment',sec:'19.3',video:'magnet',prompt:`What is the spin-only magnetic moment of ${cf(c)}, in Bohr magnetons (μ<sub>B</sub>)?`,answer:mu,tol:0,abs:0.05,unit:'μ<sub>B</sub>',
+     hint:`Find the number of unpaired electrons, ${I('n')}, from the d-orbital diagram. Then use ${I('μ')} = √(${I('n')}(${I('n')} + 2)) μ<sub>B</sub>.`,
+     why:`${diag} ${note} So ${I('n')} = ${u}:`+EQ(`${I('μ')} = √(${I('n')}(${I('n')} + 2)) = √(${u}(${u} + 2)) = √${u*(u+2)} = <b>${fmt(mu,3)} μ<sub>B</sub></b>`),
+     traps:[[u,`🔎 That is ${I('n')}, the number of unpaired electrons. Now put it into ${I('μ')} = √(${I('n')}(${I('n')} + 2)).`],[u*(u+2),'🔎 Almost: you found what goes under the square root. Take the square root.'],
+      ...[1,2,3,4,5].filter(k=>k!==u).map(k=>[MU(k),`🔎 √(${k}(${k} + 2)) is the moment for ${k} unpaired electron${k>1?'s':''}. Fill the diagram again and recount.`])]}}
    if(kind==='mag'){const pm=u>0,ans=pm?'paramagnetic (attracted to a magnet)':'diamagnetic (not attracted)';
     return mc({topic:'Magnetism',sec:'19.3',video:'magnet',prompt:`Is ${cf(c)} paramagnetic or diamagnetic?`,hint:'Fill the d-orbital diagram. Any unpaired electron → paramagnetic. All paired → diamagnetic.',why:`${diag} ${note} ${u} unpaired → <b>${pm?'paramagnetic':'diamagnetic'}</b>.`},ans,
      [[pm?'diamagnetic (not attracted)':'paramagnetic (attracted to a magnet)',pm?`It has ${u} unpaired electron${u>1?'s':''}, so it is pulled into a magnetic field.`:'All its d electrons are paired, so it is not attracted.'],['ferromagnetic (a permanent magnet)','Single complex ions are not permanent magnets; that is a property of solids like iron metal.']])}
    return mc({topic:'Unpaired electrons',sec:'19.3',video:'hund',prompt:`How many unpaired electrons does ${cf(c)} have?`,hint:`Count d electrons (group − oxidation state), then fill the ${GEOM[c.geom]} diagram. ${c.geom==='oct'&&d>=4&&d<=7?'Decide high or low spin from the ligand.':''}`,why:`${diag} ${note} <b>${u} unpaired</b>.`},String(u),
     [[sw!=null&&sw!==u?String(sw):null,`That is the ${spin==='high'?'low':'high'}-spin count. ${note}`],...[0,1,2,3,4,5].map(x=>[String(x),`Fill it again: ${diag}`])])}
+  if(kind==='muN'){const n=rnd(1,5),mu=MU(n),mt=fmt(mu,3);
+   return mc({topic:'Unpaired electrons from μ',sec:'19.3',video:'magnet',prompt:`A complex has a spin-only magnetic moment of <b>${mt} μ<sub>B</sub></b>. How many unpaired electrons does it have?`,hint:`Use ${I('μ')} = √(${I('n')}(${I('n')} + 2)) μ<sub>B</sub>. Try ${I('n')} = 1, 2, 3… until ${I('μ')} matches, or square ${I('μ')} and solve ${I('n')}² + 2${I('n')} = ${I('μ')}².`,
+    why:`Try ${I('n')} = ${n}:`+EQ(`√(${n}(${n} + 2)) = √${n*(n+2)} = ${mt}`)+`That matches, so <b>${n} unpaired electron${n>1?'s':''}</b>.`},String(n),
+    [[String(Math.round(mu)),`${Math.round(mu)} is ${I('μ')} rounded, not ${I('n')}. Put ${I('n')} = ${Math.round(mu)} into √(${I('n')}(${I('n')} + 2)): you get ${fmt(MU(Math.round(mu)),3)}, not ${mt}.`],
+     ...shuf([0,1,2,3,4,5].filter(k=>k!==n)).map(k=>[String(k),k?`${I('n')} = ${k} gives √(${k}(${k} + 2)) = ${fmt(MU(k),3)} μ<sub>B</sub>, not ${mt}.`:`With 0 unpaired electrons the complex is diamagnetic: ${I('μ')} = 0.`])])}
+  if(kind==='muSpin'){const c=pick(Object.values(CX).filter(c=>c.geom==='oct'&&isTM(c)&&dcount(c)>=4&&dcount(c)<=7)),d=dcount(c),s=spinUsed(c),o=s==='high'?'low':'high',u=unpOf('oct',fillKey('oct',d,s)),uo=unpOf('oct',fillKey('oct',d,o)),mt=u?fmt(MU(u),3):'0';
+   const opt=(sp,n)=>`${sp} spin (${n} unpaired)`,hi=s==='high'?u:uo,lo=s==='low'?u:uo;
+   return mc({topic:'Spin from magnetic moment',sec:'19.3',video:'magnet',prompt:`A sample of ${cf(c)} has a measured magnetic moment of <b>${mt} μ<sub>B</sub></b>. Is it high spin or low spin?`,hint:`Work backward: which ${I('n')} gives √(${I('n')}(${I('n')} + 2)) = ${mt}? Then draw the high-spin and low-spin diagrams for ${c.m}${chg(c.ox)} and see which one has that many unpaired electrons.`,
+    why:(u?`${mt} μ<sub>B</sub> means ${I('n')} = ${u}:`+EQ(`√(${u}(${u} + 2)) = √${u*(u+2)} = ${mt}`):`${I('μ')} = 0 means no unpaired electrons (diamagnetic).`)+`${c.m}${chg(c.ox)} is d${supn(d)}: high spin has ${hi} unpaired and low spin has ${lo}. So it is <b>${s} spin</b>. ${spinWhy(c)}`},opt(s,u),
+    [[opt(o,uo),`The ${o}-spin d${supn(d)} diagram has ${uo} unpaired electron${uo===1?'':'s'}, and √(${uo}(${uo} + 2)) = ${uo?fmt(MU(uo),3):'0'} μ<sub>B</sub>, not ${mt}.`],
+     [opt(o,u),`Draw the ${o}-spin d${supn(d)} diagram and count: it does not have ${u} unpaired electron${u===1?'':'s'}.`],
+     [opt(s,uo),`Work out ${I('n')} from √(${I('n')}(${I('n')} + 2)) = ${mt}: it is not ${uo}.`]])}
   if(kind==='spin'){const c=pick(Object.values(CX).filter(c=>c.geom==='oct'&&dcount(c)>=4&&dcount(c)<=7)),d=dcount(c),s=spinUsed(c),u=unpOf('oct',fillKey('oct',d,s));
    return mc({topic:'High spin vs. low spin',sec:'19.3',prompt:`${cf(c)} is octahedral. Is it high spin or low spin?`,hint:'Strong-field ligands (CN⁻, NO₂⁻, en, CO) give a big Δₒ → low spin. Weak-field ligands (halides, H₂O, ox) → high spin. 4d/5d metals are always low spin.',
     why:`${c.m}${chg(c.ox)} is d${supn(d)}. ${spinWhy(c)} → <b>${s} spin</b>, ${u} unpaired.`},s==='low'?'low spin':'high spin',
@@ -547,6 +566,7 @@ const REFERENCE=[
  ['Naming steps','① cation before anion ② ligands A→Z (ignore prefixes) with di/tri/tetra/penta/hexa, or bis/tris for en ③ metal (+ -ate if the complex is negative: ferrate, cuprate, argentate, aurate; tin → stannate, lead → plumbate) ④ Roman numeral = oxidation state. IUPAC 2005 also writes -ido (chlorido, cyanido).'],
  ['d electrons',EQ('d count = group number − oxidation state')+'Transition metals lose 4s before 3d: Fe²⁺ = [Ar] 3d⁶.'],
  ['Crystal field splitting','Octahedral: t₂g (3, low) and e<sub>g</sub> (2, high), gap Δₒ. Tetrahedral: e (2, low) and t₂ (3, high), Δₜ ≈ 4/9 Δₒ → high spin. Square planar d⁸: low spin, diamagnetic.'],
+ ['Magnetic moment',`Spin-only formula, with ${I('n')} = number of unpaired electrons:`+EQ(`${I('μ')} = √(${I('n')}(${I('n')} + 2)) μ<sub>B</sub>`)+`${I('n')} = 1, 2, 3, 4, 5 → 1.73, 2.83, 3.87, 4.90, 5.92 μ<sub>B</sub>. A measured ${I('μ')} gives ${I('n')}, which tells you whether a d⁴–d⁷ octahedral complex is high or low spin.`],
  ['Spectrochemical series','I⁻ < Br⁻ < Cl⁻ < F⁻ < H₂O < C₂O₄²⁻ < NH₃ < en < NO₂⁻ < CN⁻ (weak → strong). Strong field → big Δ → low spin, absorbs shorter λ.'],
  ['Color wheel','You see the color opposite the one absorbed: red ↔ green, orange ↔ blue, yellow ↔ violet. d⁰ and d¹⁰ ions are colorless. High-spin d⁵ (Mn²⁺, Fe³⁺ with weak-field ligands) is pale: every d→d jump would flip a spin (spin-forbidden), so it absorbs only weakly.'],
  ['Δ from λ',EQ(`Δ = ${FR(I('hc'),I('λ'))} × ${I('N')}<sub>A</sub>`)+`${I('h')} = 6.626×10⁻³⁴ J·s, ${I('c')} = 2.998×10⁸ m/s, ${I('N')}<sub>A</sub> = 6.022×10²³ /mol; 1 nm = 10⁻⁹ m.`]];
@@ -637,6 +657,7 @@ function check(){if(state.done)return;const q=state.q;
  if(isNaN(v))return fb('bad',CP?CP.notNumberMsg(raw,'2.45 or 6.02E23'):'Type a number, e.g. 239 or 2.39E2.');
  const target=q.sf&&q.answer!==0?Number(q.answer.toPrecision(q.sf)):q.answer;
  if(Math.abs(v-q.answer)>Math.max(Math.abs(q.answer)*(q.tol??0.01),q.abs??1e-9)&&Math.abs(v-target)>Math.abs(target)*1e-9){
+  const tr=(q.traps||[]).find(([x])=>Math.abs(v-x)<=Math.max(Math.abs(x)*0.005,0.01));if(tr)return miss('',tr[1]);
   const k=v/q.answer;return miss(Math.abs(k-1000)<20||Math.abs(k-0.001)<1e-5?'x1000':'',`🔎 Not quite.${Math.abs(k-1000)<20||Math.abs(k-1e-3)<1e-6?' Check your units: J vs kJ, or nm vs m.':Math.abs(k*NA-1)<0.05||Math.abs(k/NA-1)<0.05?' Did you use Avogadro\'s number (per photon vs. per mole)?':''} 💡 ${q.hint}`)}
  if(q.sf&&q.answer!==0&&sfCount(raw)!==q.sf&&!sfAmbigOK(raw,q)){if(!state.missed){state.missed=true;ddLog(false,'sigfigs')}return fb('bad',CP?CP.sfCloseMsg(raw,q.sf,esc(fmt(q.answer,q.sf))+(q.unit?" "+q.unit:"")):`✏️ Your math is right! Now round to <b>${q.sf} significant figures</b>.`)}
  finish(false)}

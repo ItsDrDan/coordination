@@ -2,8 +2,9 @@
 
 Study game for CHEM 1B, matched to OpenStax *Chemistry 2e* Chapter 19 (19.1 transition metals, 19.2 coordination chemistry, 19.3 spectroscopic and magnetic properties). Live at https://itsdrdan.github.io/coordination/ (after it is published).
 
-Current version: 1.4.1
+Current version: 1.5
 
+- 1.5 (2026-12-08): magnetic moment questions in Split It. Three new kinds: work out the spin-only moment μ = √(n(n + 2)) μ_B for a complex (typed answer; 1.7 and 1.73 are both accepted, and typing n or n(n + 2) gets its own nudge), find the number of unpaired electrons from a given μ, and decide high or low spin from a measured μ. The Reference has a new "Magnetic moment" entry. tools/check.js re-derives every answer from its own unpaired-electron count and tests the grading.
 - 1.4.1 (2026-12-08): a wrong pick no longer shows the answer. Oxidation-state reasons (in Count It and Name It) now show the setup equation (x + 6(−1) = −4) and ask you to solve it, and d-electron/configuration reasons say "work out 9 − 2" instead of giving the result. tools/check-typeset.js now fails if a reason shows the solved answer.
 - 1.4 (2026-12-08): equations shown the OpenStax way. Worked answers put each equation on its own centered line (oxidation state, charge of a complex, coordination number, d count, Δ from λ and λ from Δ), with stacked fractions (E = hc/λ), italic x, E, h, c and λ, and the ions-in-solution and chelate-effect reactions as centered chemical equations. Long lines wrap only before =, ×, → or ", so", so nothing runs off a phone screen. New tools/check-typeset.js checks the markup.
 - 1.3 (2026-12-08): tin and lead complexes for naming practice: [SnCl₆]²⁻ hexachlorostannate(IV), [Sn(OH)₆]²⁻ hexahydroxostannate(IV), [PbCl₆]²⁻ hexachloroplumbate(IV), [Pb(OH)₆]²⁻ hexahydroxoplumbate(IV), and their K⁺/Na⁺ salts (wrong choices include "tinate"/"leadate"). They show up in Name It and in coordination number, oxidation state, charge and ions-in-solution questions; as main-group metals they stay out of the d-electron and crystal-field questions.

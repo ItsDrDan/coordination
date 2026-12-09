@@ -19,7 +19,7 @@ const CP = sb.window.ChemParse || sb.ChemParse; sb.fmt = (x, s = 3) => CP.fmt(x,
 vm.runInNewContext(settings + core + '\n' + refSrc + '\n;Object.assign(globalThis,{GEN,REFERENCE});', sb);
 let checks = 0, fails = 0; const seen = new Set();
 const ok = (c, m) => { checks++; if (!c) { fails++; if (!seen.has(m) && seen.size < 40) { seen.add(m); console.log('FAIL  ' + m); } } };
-const VARS = new Set(['x', 'E', 'hc', 'λ', 'h', 'c', 'N']);
+const VARS = new Set(['x', 'E', 'hc', 'λ', 'h', 'c', 'N', 'μ', 'n']);   /* μ, n: magnetic moment (v1.5) */
 function test(t, where) {
   if (typeof t !== 'string' || !t) return;
   const body = t.replace(/<svg[\s\S]*?<\/svg>/g, '');

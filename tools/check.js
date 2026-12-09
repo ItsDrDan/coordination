@@ -23,7 +23,7 @@ if (fs.existsSync(cpPath)) { vm.runInNewContext(fs.readFileSync(cpPath, 'utf8'),
 const CP = sandbox.window.ChemParse || sandbox.ChemParse;
 if (!CP) { console.error('chemparse.v2.js not found next to this repo (../games/brand)'); process.exit(1); }
 sandbox.fmt = (x, s = 3) => CP.fmt(x, s);
-vm.runInNewContext(settings + core + '\n;Object.assign(globalThis,{CX,LIG,MET,CTR,SALTS,ITEMS,GEN,LEVELS,SERIES,COLORS,NM,READ,VIDEO_FOR,OCT,SQ,itemF,ionF,isoSVG,fillKey,spinUsed,kJfromNm,nmFromkJ,sfAmbigOK,sfTip});', sandbox);
+vm.runInNewContext(settings + core + '\n;Object.assign(globalThis,{CX,LIG,MET,CTR,SALTS,ITEMS,GEN,LEVELS,SERIES,COLORS,NM,READ,VIDEO_FOR,OCT,SQ,itemF,ionF,isoSVG,fillKey,spinUsed,kJfromNm,nmFromkJ,sfAmbigOK,sfTip,MU});', sandbox);
 const G = sandbox;
 
 let fails = 0, checks = 0; const seenFail = new Set();
@@ -197,6 +197,15 @@ function verify(q, mode) {
       break; }
     case 'Unpaired electrons': { const it = itemFromText(q.prompt); ok(a === String(unp2(it.c)), `unpaired ${P} → ${a}`); break; }
     case 'Magnetism': { const it = itemFromText(q.prompt); ok(a.startsWith(unp2(it.c) ? 'paramagnetic' : 'diamagnetic'), `magnetism ${P} → ${a}`); break; }
+    /* v1.5 magnetic moment: μ = √(n(n + 2)) μ_B, re-derived from the independent unpaired count */
+    case 'Magnetic moment': { const it = itemFromText(q.prompt), n = unp2(it.c); ok(n > 0 && Math.abs(a - Math.sqrt(n * (n + 2))) < 1e-9, `μ ${P} → ${a}`);
+      for (const [r, want] of [[a.toFixed(2), 'right'], [a.toFixed(1), 'right'], [String(n), 'wrong'], [String(n * (n + 2)), 'wrong'], [(a * 1.05).toFixed(2), 'wrong']]) ok(grade(q, r) === want, `μ ${P}: ${r} graded ${grade(q, r)}`);
+      ok(q.traps.some(([x, m]) => x === n && /unpaired/.test(m)) && q.traps.some(([x]) => x === n * (n + 2)), `μ traps ${P}`);
+      ok(!q.traps.some(([x]) => Math.abs(x - a) <= 0.05), `μ: a trap equals the answer ${P}`); break; }
+    case 'Unpaired electrons from μ': { const mu = parseFloat(P.match(/([\d.]+) μ/)[1]), n = +a; ok(Math.abs(Math.sqrt(n * (n + 2)) - mu) < 0.006, `μ→n ${P} → ${a}`);
+      for (const o of q.options) if (o !== a) ok(Math.abs(Math.sqrt(o * (+o + 2)) - mu) > 0.3, `μ→n distractor ${o} too close`); break; }
+    case 'Spin from magnetic moment': { const it = itemFromText(q.prompt), n = unp2(it.c), mu = parseFloat(P.match(/([\d.]+) μ/)[1]);
+      ok(it.c.geom === 'oct' && Math.abs(Math.sqrt(n * (n + 2)) - mu) < 0.006 && a === `${spin2(it.c)} spin (${n} unpaired)`, `μ→spin ${P} → ${a}`); break; }
     case 'High spin vs. low spin': { const it = itemFromText(q.prompt); ok(a === spin2(it.c) + ' spin', `spin ${P} → ${a}`); break; }
     case 'Spectrochemical series': { const ks = q.options.map(o => SHOW[o]), idx = ks.map(k => G.SERIES.indexOf(k)); ok(idx.every(x => x >= 0), 'series options');
       const want = /smallest/.test(P) ? ks[idx.indexOf(Math.min(...idx))] : ks[idx.indexOf(Math.max(...idx))]; ok(SHOW[a] === want, `series ${P} → ${a}`); break; }
@@ -215,15 +224,16 @@ function verify(q, mode) {
   }
   if (q.type === 'mc' && /shorter wavelength/.test(P)) ok(q.options.every(o => !byF.get(o) || unp2(byF.get(o).c) !== 5), 'shorter-wavelength asked about high-spin d⁵ ' + q.options);
   if (/EDTA⁴⁻ is a strong-field/.test(q.why + Object.values(q.whyNot || {}).join(' '))) ok(false, 'EDTA called strong field');
-  if (q.type === 'num') checkSF(q, T);
-  if (q.type === 'num') { const sh = CP.fmt(q.answer, q.sf); ok(CP.sfCount(sh) === q.sf && Math.abs(CP.parseValue(sh) / q.answer - 1) < (q.tol || 0.01), `${T}: shown answer ${sh} would not pass`);
+  if (q.type === 'num' && q.sf) checkSF(q, T);
+  if (q.type === 'num' && q.sf) { const sh = CP.fmt(q.answer, q.sf); ok(CP.sfCount(sh) === q.sf && Math.abs(CP.parseValue(sh) / q.answer - 1) < (q.tol || 0.01), `${T}: shown answer ${sh} would not pass`);
     for (const s of P.match(/\d+(?= (nm|kJ))/g) || []) ok(CP.sfCount(s) === 3, `${T}: given value ${s} is not 3 sig figs`); }
   if (q.type === 'split') { ok(q.key.reduce((x, y) => x + y, 0) === q.d, 'split key total'); }
 }
 /* v1.2 accept-both sig figs: same gate as check() in index.html */
 function grade(q, raw) { const v = CP.parseValue(raw); if (isNaN(v)) return 'nan';
-  const target = Number(q.answer.toPrecision(q.sf));
-  if (Math.abs(v - q.answer) > Math.max(Math.abs(q.answer) * (q.tol ?? 0.01), 1e-9) && Math.abs(v - target) > Math.abs(target) * 1e-9) return 'wrong';
+  const target = q.sf ? Number(q.answer.toPrecision(q.sf)) : q.answer;
+  if (Math.abs(v - q.answer) > Math.max(Math.abs(q.answer) * (q.tol ?? 0.01), q.abs ?? 1e-9) && Math.abs(v - target) > Math.abs(target) * 1e-9) return 'wrong';
+  if (!q.sf) return 'right';
   if (CP.sfCount(raw) !== q.sf && !G.sfAmbigOK(raw, q)) return 'sf'; return 'right'; }
 let ambig = 0;
 function checkSF(q, T) { const t = Number(q.answer.toPrecision(q.sf)), sh = CP.fmt(q.answer, q.sf);
@@ -237,7 +247,7 @@ function checkSF(q, T) { const t = Number(q.answer.toPrecision(q.sf)), sh = CP.f
     const r1 = Number(q.answer.toPrecision(q.sf - 1)); if (r1 % 1 === 0 && r1 !== t) ok(grade(q, String(r1)) !== 'right', `${T}: ${r1} (fewer sig figs) accepted for ${sh}`); }
 }
 const KINDS = { name: ['toName', 'toFormula'], count: ['cn', 'ox', 'd', 'config', 'charge', 'agcl', 'ions'], ligand: ['dent', 'chelate', 'iso', 'count', 'optical', 'concept'],
-  split: ['fill', 'unp', 'spin', 'mag', 'series', 'compare', 'wheel', 'nm', 'calc', 'colorless', 'concept'] };
+  split: ['fill', 'unp', 'spin', 'mag', 'mu', 'muN', 'muSpin', 'series', 'compare', 'wheel', 'nm', 'calc', 'colorless', 'concept'] };
 let made = 0;
 for (const [mode, kinds] of Object.entries(KINDS)) {
   for (const k of kinds) for (let i = 0; i < Math.ceil(N / 4); i++) { let q; try { q = G.GEN[mode](k); } catch (e) { ok(false, `${mode}/${k} throws ${e.message}`); break; } verify(q, mode); made++; }
