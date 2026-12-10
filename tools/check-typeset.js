@@ -7,6 +7,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+if (/\(\?<[=!]/.test(html)) { console.log('FAIL index.html has a regex lookbehind: iOS Safari before 16.4 cannot parse it and the whole script fails'); process.exit(1); }
 const core = html.slice(html.indexOf('/*CORE-START*/'), html.indexOf('/*CORE-END*/'));
 const settings = html.slice(html.indexOf('const READ='), html.indexOf('/*CORE-START*/'));
 const refSrc = html.slice(html.indexOf('const REFERENCE='), html.indexOf('const TOUR_STEPS='));

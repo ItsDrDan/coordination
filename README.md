@@ -2,8 +2,9 @@
 
 Study game for CHEM 1B, matched to OpenStax *Chemistry 2e* Chapter 19 (19.1 transition metals, 19.2 coordination chemistry, 19.3 spectroscopic and magnetic properties). Live at https://itsdrdan.github.io/coordination/ (after it is published).
 
-Current version: 1.7
+Current version: 1.7.1
 
+- 1.7.1 (2026-12-09): no regex lookbehind, so the game loads on iPhones older than iOS 16.4. The centered-equation line breaks (EQ) now come from a small loop (eqCut) instead of a split with a lookbehind; same output as before. tools/check-typeset.js fails if a lookbehind comes back.
 - 1.7 (2026-12-08): structural isomers in Ligand Lab (OpenStax 19.2). Linkage isomers: which atom of NO₂⁻ or SCN⁻ bonds to the metal (the donor atom is written first: NO₂ vs ONO, SCN vs NCS), naming them (nitro/nitrito, thiocyanato/isothiocyanato) and which ligands can form them. Ionization isomers: what AgNO₃ and BaCl₂ show for [Co(NH₃)₅Br]SO₄ vs [Co(NH₃)₅(SO₄)]Br and similar pairs, and which isomer gave a test result. A "Kinds of isomers" question sorts a pair into linkage, ionization, geometric or optical. New Reference entry: Structural isomers. tools/check.js counts atoms in each pair, balances charges, and re-derives donor atoms, names and precipitates on its own.
 
 - 1.6 (2026-12-08): first-row metal properties in Count It (OpenStax 19.1). Ten question kinds: highest oxidation state of Sc–Mn (= group number) and which metal goes highest (Mn, +7), oxidation state in oxoanions and oxides (MnO₄⁻, Cr₂O₇²⁻, VO₄³⁻, FeO₄²⁻…), the metals with only one oxidation state (Zn +2, Sc +3), lowest melting point (Zn) and the melting-point trend, which metal won't dissolve in HCl (Cu, E° = +0.34 V), most acidic/basic chromium or manganese oxide, the ferromagnetic metals (Fe, Co, Ni), and the atomic-radius trend. tools/check.js checks each against its own data table.

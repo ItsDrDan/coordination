@@ -366,7 +366,9 @@ const opposite=(a,b)=>a[0]===-b[0]&&a[1]===-b[1]&&a[2]===-b[2];
 const F=it=>itemF(it),cf=c=>ionF(c);
 /* OpenStax-style math: EQ = a centered equation line (breaks only before "=" or ", so" on narrow screens), FR = stacked fraction, I = italic variable */
 const I=v=>`<i>${v}</i>`,FR=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
-const EQ=t=>`<span class="qeq">${t.replace(/(\d) × (?=10)/g,'$1\u00a0×\u00a0').split(/ (?==)|(?<=,) (?=so )| (?=× )| (?=→ )/).map(p=>`<span class="nw">${p}</span>`).join(' ')}</span>`;
+/* eqCut: split at a space before "=", "× ", "→ " or, after a comma, "so " (a loop, not a regex lookbehind: iOS Safari < 16.4 cannot parse one, and then the whole script fails) */
+const eqCut=s=>{const out=[];let p=0;for(let i=0;i<s.length;i++)if(s[i]===' '&&(s[i+1]==='='||s[i-1]===','&&s.startsWith('so ',i+1)||s.startsWith('× ',i+1)||s.startsWith('→ ',i+1))){out.push(s.slice(p,i));p=i+1}out.push(s.slice(p));return out};
+const EQ=t=>`<span class="qeq">${eqCut(t.replace(/(\d) × (?=10)/g,'$1\u00a0×\u00a0')).map(p=>`<span class="nw">${p}</span>`).join(' ')}</span>`;
 const HCtxt='<span class="nw">(6.626×10⁻³⁴ J·s)</span><span class="nw">(2.998×10⁸ m/s)</span>';
 const nm1=s=>s[0].toUpperCase()+s.slice(1);
 function metalQ(kind){const R=ROW4,el=k=>`${R[k].n} (${k})`,E=k=>`${R[k].E>0?'+':'−'}${Math.abs(R[k].E).toFixed(2)} V`;
