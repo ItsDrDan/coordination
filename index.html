@@ -1,10 +1,15 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Crystal Field Day! CHEM 1B Ch 19 (OpenStax Chemistry 2e): transition metals and coordination chemistry.
  Built from Study Games/game-template.html (2026-12-08). Shared pieces: chemparse v2, tour v2, track.js, present.js,
  icons, embed.js (ddView), party.v1.js. The chemistry data and question makers sit between CORE-START and CORE-END
  so tools/check.js can load them in Node and re-derive every keyed answer. -->
 <title>Crystal Field Day! • ItsDrDan • CHEM 1B</title>
+<meta property="og:title" content="Crystal Field Day! • ItsDrDan • CHEM 1B">
+<meta property="og:description" content="Transition metals and coordination chemistry for CHEM 1B: name complex ions, metal properties, isomers and crystal field theory. A study game by Dr. Dan.">
+<meta property="og:image" content="https://itsdrdan.github.io/games/assets/games/coordination.webp">
+<meta property="og:image:width" content="256"><meta property="og:image:height" content="256">
+<meta name="twitter:card" content="summary_large_image">
 <!-- shared pieces (keep these lines as they are) -->
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script>
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
@@ -126,6 +131,10 @@ details.howto ul{margin:0 18px 14px;padding-left:22px;line-height:1.6}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
+<style id="dd-safe-area">/* iPhone notch and home bar (viewport-fit=cover) */
+html{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.toast{bottom:calc(22px + env(safe-area-inset-bottom))}
+</style>
 </head><body>
 <div class="toast" id="toast" role="status"></div>
 <div class="app">
