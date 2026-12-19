@@ -2,8 +2,9 @@
 
 Study game for CHEM 1B, matched to OpenStax *Chemistry 2e* Chapter 19 (19.1 transition metals, 19.2 coordination chemistry, 19.3 spectroscopic and magnetic properties). Live at https://itsdrdan.github.io/coordination/ (after it is published).
 
-Current version: 1.7.1
+Current version: 1.7.3
 
+- 1.7.3 (2026-12-18, review fixes): the [Cu(NH₃)₄]²⁺ (square planar d⁹) explanation now says 8 electrons pair and the ninth sits alone in d(x²−y²), instead of the d⁸ note; the cisplatin line names cisplatin only for [Pt(NH₃)₂Cl₂] (other cis square-planar answers say "same shape as cisplatin"); wrong choices in Counting geometric isomers no longer give away the answer's reason.
 - 1.7.1 (2026-12-09): no regex lookbehind, so the game loads on iPhones older than iOS 16.4. The centered-equation line breaks (EQ) now come from a small loop (eqCut) instead of a split with a lookbehind; same output as before. tools/check-typeset.js fails if a lookbehind comes back.
 - 1.7 (2026-12-08): structural isomers in Ligand Lab (OpenStax 19.2). Linkage isomers: which atom of NO₂⁻ or SCN⁻ bonds to the metal (the donor atom is written first: NO₂ vs ONO, SCN vs NCS), naming them (nitro/nitrito, thiocyanato/isothiocyanato) and which ligands can form them. Ionization isomers: what AgNO₃ and BaCl₂ show for [Co(NH₃)₅Br]SO₄ vs [Co(NH₃)₅(SO₄)]Br and similar pairs, and which isomer gave a test result. A "Kinds of isomers" question sorts a pair into linkage, ionization, geometric or optical. New Reference entry: Structural isomers. tools/check.js counts atoms in each pair, balances charges, and re-derives donor atoms, names and precipitates on its own.
 
